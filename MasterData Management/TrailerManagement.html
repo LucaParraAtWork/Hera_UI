@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FA – Trailer Management Registry</title>
+    <style>
+        :root {
+            /* Colors matched to the screenshot's UI */
+            --primary-color: #174f46;
+            /* Dark teal */
+            --secondary-color: #5c847a;
+            /* Muted medium teal */
+            --success-color: #174f46;
+            --warning-color: #b58500;
+            --danger-color: #9c2b2b;
+            /* Alert triangle red */
+            --light-gray: #f4f4f4;
+            --border-color: #174f46;
+            --bg-color: #ffffff;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background-color: var(--bg-color);
+            margin: 0;
+            padding: 20px;
+            color: #333;
+        }
+
+        /* --- Main Layout & Double Border Replay --- */
+        .container {
+            max-width: 1300px;
+            margin: 0 auto;
+            background-color: #fff;
+            padding: 20px;
+            border-radius: 0;
+            box-shadow: none;
+
+            /* Replicating the double border look */
+            border: 3px solid var(--primary-color);
+            position: relative;
+        }
+
+        .container::before {
+            content: "";
+            position: absolute;
+            top: 4px;
+            left: 4px;
+            right: 4px;
+            bottom: 4px;
+            border: 1px solid var(--primary-color);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* Ensure content sits above the absolute inner border */
+        h1,
+        .toolbar,
+        .table-responsive {
+            position: relative;
+            z-index: 1;
+        }
+
+        h1 {
+            margin-top: 5px;
+            color: var(--primary-color);
+            border-bottom: 2px solid var(--primary-color);
+            padding-bottom: 15px;
+            margin-bottom: 25px;
+            font-weight: normal;
+        }
+
+        /* --- Toolbar Section --- */
+        .toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 20px;
+            padding: 15px;
+            background-color: #fff;
+            border: 2px solid var(--primary-color);
+        }
+
+        .filters {
+            display: flex;
+            gap: 10px;
+            flex-grow: 1;
+            flex-wrap: wrap;
+        }
+
+        .form-control {
+            padding: 8px 12px;
+            border: 1px solid var(--primary-color);
+            border-radius: 0;
+            font-size: 14px;
+            color: var(--primary-color);
+        }
+
+        input.form-control {
+            min-width: 200px;
+        }
+
+        select.form-control {
+            min-width: 150px;
+        }
+
+        .btn {
+            padding: 9px 18px;
+            border: none;
+            border-radius: 0;
+            cursor: pointer;
+            font-weight: normal;
+            font-size: 15px;
+            transition: opacity 0.2s;
+        }
+
+        .btn-primary {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            opacity: 0.9;
+        }
+
+        .btn-secondary {
+            background-color: var(--secondary-color);
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            opacity: 0.9;
+        }
+
+        .btn-danger {
+            background-color: var(--danger-color);
+            color: white;
+        }
+
+        .btn-sm {
+            padding: 6px 12px;
+            font-size: 13px;
+        }
+
+        /* --- Data Table Section --- */
+        .table-responsive {
+            overflow-x: auto;
+            border: 2px solid var(--primary-color);
+            padding: 10px;
+            background-color: #fff;
+        }
+
+        .trailer-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .trailer-table th,
+        .trailer-table td {
+            text-align: left;
+            padding: 12px 15px;
+            border: 1px solid #ccc;
+            /* Lighter inner borders */
+            vertical-align: middle;
+        }
+
+        .trailer-table th {
+            background-color: #fff;
+            color: var(--primary-color);
+            font-weight: normal;
+            border-bottom: 2px solid var(--primary-color);
+            border-top: 1px solid var(--primary-color);
+        }
+
+        /* Badges */
+        .status-badge,
+        .type-badge {
+            padding: 4px 8px;
+            border-radius: 0;
+            /* Square borders */
+            font-size: 12px;
+            font-weight: normal;
+            border: 1px solid;
+            display: inline-block;
+            text-transform: uppercase;
+        }
+
+        .status-qualified {
+            background-color: #fff;
+            color: var(--primary-color);
+            border-color: var(--primary-color);
+        }
+
+        .status-prequalified {
+            background-color: #fff;
+            color: var(--warning-color);
+            border-color: var(--warning-color);
+        }
+
+        .status-unqualified {
+            background-color: #fff;
+            color: var(--danger-color);
+            border-color: var(--danger-color);
+        }
+
+        .type-badge {
+            background-color: #fff;
+            color: var(--secondary-color);
+            border-color: var(--secondary-color);
+        }
+
+        .sub-text {
+            display: block;
+            font-size: 12px;
+            color: var(--secondary-color);
+            margin-top: 4px;
+        }
+
+        .warning-text {
+            color: var(--warning-color);
+            font-weight: normal;
+        }
+
+        /* --- Modal Form --- */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.6);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 25px 30px;
+            border-radius: 0;
+            width: 100%;
+            max-width: 850px;
+            max-height: 90vh;
+            overflow-y: auto;
+            border: 3px solid var(--primary-color);
+            box-shadow: 0 0 0 3px #fff inset, 0 0 0 4px var(--primary-color) inset;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            border-bottom: 1px solid var(--primary-color);
+            padding-bottom: 10px;
+            color: var(--primary-color);
+        }
+
+        .modal-header h2 {
+            margin: 0;
+            font-size: 20px;
+            font-weight: normal;
+        }
+
+        .close-btn {
+            cursor: pointer;
+            font-size: 28px;
+            line-height: 1;
+            color: var(--primary-color);
+        }
+
+        /* Form Structure */
+        .form-section-title {
+            font-size: 16px;
+            color: var(--primary-color);
+            margin: 25px 0 15px 0;
+            border-bottom: 1px solid var(--primary-color);
+            padding-bottom: 5px;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 15px;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group.span-2 {
+            grid-column: span 2;
+        }
+
+        .form-group.span-3 {
+            grid-column: span 3;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 6px;
+            color: var(--primary-color);
+            font-size: 14px;
+        }
+
+        .form-group .form-control {
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        .form-text {
+            font-size: 11px;
+            color: var(--primary-color);
+            margin-top: 4px;
+            opacity: 0.8;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+        <h1>Trailer Management Registry</h1>
+
+        <div class="toolbar">
+            <div class="filters">
+                <input type="text" class="form-control" placeholder="Search License Plate...">
+
+                <select class="form-control">
+                    <option value="">All Statuses</option>
+                    <option value="Qualified">Qualified</option>
+                    <option value="PreQualified">PreQualified</option>
+                    <option value="Unqualified">Unqualified</option>
+                </select>
+
+                <select class="form-control">
+                    <option value="">All Offtakers</option>
+                    <option value="1">Virya</option>
+                    <option value="2">Messer</option>
+                </select>
+
+                <select class="form-control">
+                    <option value="">All Types</option>
+                    <option value="Type1">Type 1</option>
+                    <option value="Type2">Type 2</option>
+                </select>
+            </div>
+            <button class="btn btn-primary" onclick="openModal()">+ Add New Trailer</button>
+        </div>
+
+        <div class="table-responsive">
+            <table class="trailer-table">
+                <thead>
+                    <tr>
+                        <th>License Plate</th>
+                        <th>Company & Offtaker</th>
+                        <th>Type & Capacity</th>
+                        <th>Maintenance Details</th>
+                        <th>Qualification Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>TRL-9988-A</strong></td>
+                        <td>
+                            Jost Group
+                            <span class="sub-text">Virya</span>
+                        </td>
+                        <td>
+                            <span class="type-badge">Type 2</span>
+                            <span class="sub-text">Max Load: 927 kg</span>
+                        </td>
+                        <td>
+                            Next Due: 2026-11-20
+                            <span class="sub-text">Last: 2025-11-20</span>
+                        </td>
+                        <td><span class="status-badge status-qualified">Qualified</span></td>
+                        <td>
+                            <button class="btn btn-secondary btn-sm" onclick="openModal()">Edit</button>
+                            <button class="btn btn-danger btn-sm">Delete</button>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td><strong>TRL-5544-B</strong></td>
+                        <td>
+                            FastHaul Inc.
+                            <span class="sub-text">Messer</span>
+                        </td>
+                        <td>
+                            <span class="type-badge">Type 1</span>
+                            <span class="sub-text">Max Load: 500 kg</span>
+                        </td>
+                        <td>
+                            <span class="warning-text">Next Due: 2026-03-01</span>
+                            <span class="sub-text">Last: 2025-03-01</span>
+                        </td>
+                        <td><span class="status-badge status-prequalified">Pre-Qualified</span></td>
+                        <td>
+                            <button class="btn btn-secondary btn-sm" onclick="openModal()">Edit</button>
+                            <button class="btn btn-danger btn-sm">Delete</button>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="trailerModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Trailer Technical Specifications</h2>
+                <span class="close-btn" onclick="closeModal()">&times;</span>
+            </div>
+            <div class="modal-body">
+                <form>
+
+                    <div class="form-section-title">Identification & Association</div>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="licensePlate">License Plate *</label>
+                            <input type="text" id="licensePlate" class="form-control" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="transportCompany">Transport Company *</label>
+                            <select id="transportCompany" class="form-control" required>
+                                <option value="">Select Company...</option>
+                                <option value="1">Jost Group</option>
+                                <option value="2">FastHaul Inc.</option>
+                                <option value="3">Global Trans Logistics</option>
+                                <option value="4">EuroFreight Ltd.</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="offtaker">Offtake Company (BR01) *</label>
+                            <select id="offtaker" class="form-control" required>
+                                <option value="">Select Offtaker...</option>
+                                <option value="1">Virya</option>
+                                <option value="2">Messer</option>
+                            </select>
+                            <div class="form-text">Trailer mapped to single offtaker.</div>
+                        </div>
+                    </div>
+
+                    <div class="form-section-title">Technical Parameters</div>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="trailerType">Trailer Type *</label>
+                            <select id="trailerType" class="form-control" required>
+                                <option value="Type1">Type 1</option>
+                                <option value="Type2">Type 2</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="maxLoad">Max Load Capacity (kg)</label>
+                            <input type="number" id="maxLoad" class="form-control" step="0.01">
+                        </div>
+
+
+                    </div>
+
+                    <div class="form-section-title">Maintenance & Operational Status</div>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="lastMaintenance">Last Maintenance Date</label>
+                            <input type="date" id="lastMaintenance" class="form-control">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="nextMaintenance">Next Maintenance Due</label>
+                            <input type="date" id="nextMaintenance" class="form-control">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="qualState">Qualification State</label>
+                            <select id="qualState" class="form-control">
+                                <option value="Unqualified">Unqualified</option>
+                                <option value="PreQualified">PreQualified</option>
+                                <option value="Qualified">Qualified</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div
+                        style="text-align: right; margin-top: 25px; border-top: 1px solid var(--primary-color); padding-top: 15px;">
+                        <button type="button" class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+                        <button type="button" class="btn btn-primary">Save Trailer Record</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const modal = document.getElementById('trailerModal');
+        function openModal() { modal.style.display = 'flex'; }
+        function closeModal() { modal.style.display = 'none'; }
+        window.onclick = function (event) {
+            if (event.target == modal) { closeModal(); }
+        }
+    </script>
+
+</body>
+
+</html>

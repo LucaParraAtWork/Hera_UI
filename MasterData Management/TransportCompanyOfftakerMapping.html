@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FA – Transport Offtake Mapping</title>
+    <style>
+        :root {
+            /* Colors matched to the screenshot's UI */
+            --primary-color: #174f46;
+            /* Dark teal */
+            --secondary-color: #5c847a;
+            /* Muted medium teal */
+            --success-color: #174f46;
+            --light-gray: #f4f4f4;
+            --border-color: #174f46;
+            --bg-color: #ffffff;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background-color: var(--bg-color);
+            margin: 0;
+            padding: 20px;
+            color: #333;
+        }
+
+        /* --- Main Layout & Double Border Replay --- */
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            background-color: #fff;
+            padding: 20px;
+            border-radius: 0;
+            box-shadow: none;
+
+            /* Replicating the double border look */
+            border: 3px solid var(--primary-color);
+            position: relative;
+        }
+
+        .container::before {
+            content: "";
+            position: absolute;
+            top: 4px;
+            left: 4px;
+            right: 4px;
+            bottom: 4px;
+            border: 1px solid var(--primary-color);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* Ensure content sits above the absolute inner border */
+        h1,
+        .toolbar,
+        .table-responsive {
+            position: relative;
+            z-index: 1;
+        }
+
+        h1 {
+            margin-top: 5px;
+            color: var(--primary-color);
+            border-bottom: 2px solid var(--primary-color);
+            padding-bottom: 15px;
+            margin-bottom: 25px;
+            font-weight: normal;
+        }
+
+        /* --- Toolbar Section --- */
+        .toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 20px;
+            padding: 15px;
+            background-color: #fff;
+            border-radius: 0;
+            border: 2px solid var(--primary-color);
+        }
+
+        .form-control {
+            padding: 8px 12px;
+            border: 1px solid var(--primary-color);
+            border-radius: 0;
+            font-size: 14px;
+            min-width: 220px;
+            color: var(--primary-color);
+        }
+
+        /* --- Data Table Section --- */
+        .table-responsive {
+            overflow-x: auto;
+            border: 2px solid var(--primary-color);
+            padding: 10px;
+            background-color: #fff;
+        }
+
+        .matrix-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .matrix-table th,
+        .matrix-table td {
+            padding: 12px 15px;
+            border: 1px solid #ccc;
+            vertical-align: middle;
+            text-align: center;
+        }
+
+        .matrix-table th {
+            background-color: #fff;
+            color: var(--primary-color);
+            font-weight: normal;
+            border-top: 1px solid var(--primary-color);
+            border-bottom: 2px solid var(--primary-color);
+        }
+
+        .matrix-table td:first-child {
+            text-align: left;
+            font-weight: bold;
+            background-color: #fff;
+            width: 40%;
+            color: var(--primary-color);
+        }
+
+        /* Toggle Switch CSS - Squared off to match the UI */
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 44px;
+            height: 24px;
+        }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #ccc;
+            transition: .4s;
+            border-radius: 0;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 16px;
+            width: 16px;
+            left: 4px;
+            bottom: 4px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 0;
+        }
+
+        input:checked+.slider {
+            background-color: var(--primary-color);
+        }
+
+        input:checked+.slider:before {
+            transform: translateX(20px);
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+        <h1>Transport Offtake Mapping Matrix</h1>
+
+        <div class="toolbar">
+            <div style="display: flex; gap: 10px;">
+                <input type="text" class="form-control" placeholder="Filter Transport Companies...">
+                <input type="text" class="form-control" placeholder="Filter Offtakers...">
+            </div>
+            <div style="font-size: 13px; color: var(--secondary-color);">
+                <em>Toggle switches to instantly map/unmap relationships.</em>
+            </div>
+        </div>
+
+        <div class="table-responsive">
+            <table class="matrix-table">
+                <thead>
+                    <tr>
+                        <th>Transport Company ↓ / Offtaker →</th>
+                        <th>Virya</th>
+                        <th>Messer</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Jost Group</td>
+                        <td>
+                            <label class="switch"><input type="checkbox" checked
+                                    onchange="handleMappingChange(this, 'Jost Group', 'Virya')"><span
+                                    class="slider"></span></label>
+                        </td>
+                        <td>
+                            <label class="switch"><input type="checkbox" checked
+                                    onchange="handleMappingChange(this, 'Jost Group', 'Messer')"><span
+                                    class="slider"></span></label>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>FastHaul Inc.</td>
+                        <td>
+                            <label class="switch"><input type="checkbox" checked
+                                    onchange="handleMappingChange(this, 'FastHaul', 'Virya')"><span
+                                    class="slider"></span></label>
+                        </td>
+                        <td>
+                            <label class="switch"><input type="checkbox"
+                                    onchange="handleMappingChange(this, 'FastHaul', 'Messer')"><span
+                                    class="slider"></span></label>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>Global Trans Logistics</td>
+                        <td>
+                            <label class="switch"><input type="checkbox"
+                                    onchange="handleMappingChange(this, 'Global Trans', 'Virya')"><span
+                                    class="slider"></span></label>
+                        </td>
+                        <td>
+                            <label class="switch"><input type="checkbox" checked
+                                    onchange="handleMappingChange(this, 'Global Trans', 'Messer')"><span
+                                    class="slider"></span></label>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        function handleMappingChange(checkbox, transport, offtaker) {
+            // If the user tries to uncheck (remove mapping)
+            if (!checkbox.checked) {
+                // Simulate a BR01 dependency check (30% chance of failure for demo purposes)
+                const hasActiveTransfers = Math.random() < 0.3;
+
+                if (hasActiveTransfers) {
+                    alert(`BR01 Error: Cannot remove mapping.\n\n${transport} is currently involved in scheduled or actual transfers for ${offtaker}.`);
+                    // Revert the toggle visually
+                    checkbox.checked = true;
+                } else {
+                    console.log(`Mapping deactivated between ${transport} and ${offtaker}.`);
+                }
+            } else {
+                console.log(`Mapping activated between ${transport} and ${offtaker}.`);
+            }
+        }
+    </script>
+
+</body>
+
+</html>

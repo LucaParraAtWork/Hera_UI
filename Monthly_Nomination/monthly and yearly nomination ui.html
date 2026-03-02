@@ -1,0 +1,959 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FA – Nominations Portal</title>
+    <style>
+        :root {
+            /* Theme Colors */
+            --primary-color: #174f46;
+            --secondary-color: #5c847a;
+            --bg-color: #f4f6f9;
+            --white: #ffffff;
+            --border-color: #174f46;
+            --text-main: #333333;
+            --hatch-line: #dcdcdc;
+
+            /* Status & Alert Colors */
+            --warning-color: #b58500;
+            --danger-color: #9c2b2b;
+            --success-color: #2b7a2b;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background-color: var(--bg-color);
+            margin: 0;
+            padding: 20px;
+            color: var(--text-main);
+        }
+
+        /* --- Main Layout & Double Border --- */
+        .main-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background-color: var(--white);
+            padding: 20px;
+            border-radius: 0;
+            border: 3px solid var(--primary-color);
+            position: relative;
+        }
+
+        .main-container::before {
+            content: "";
+            position: absolute;
+            top: 4px;
+            left: 4px;
+            right: 4px;
+            bottom: 4px;
+            border: 1px solid var(--primary-color);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .content-layer {
+            position: relative;
+            z-index: 1;
+        }
+
+        /* --- Tabs --- */
+        .tabs-container {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        .tab {
+            background-color: var(--primary-color);
+            color: var(--white);
+            border: none;
+            padding: 10px 40px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+
+        .tab:hover {
+            opacity: 0.9;
+        }
+
+        .tab.active {
+            background-color: var(--secondary-color);
+        }
+
+        /* --- Section Boxes --- */
+        .section-box {
+            border: 2px solid var(--primary-color);
+            padding: 15px;
+            margin-bottom: 15px;
+            background-color: var(--white);
+        }
+
+        .header-action-bar {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            padding: 10px 15px;
+            background-color: #f9fafa;
+        }
+
+        .footer-action-bar {
+            display: flex;
+            justify-content: flex-start;
+            gap: 15px;
+            padding-top: 15px;
+            margin-top: 20px;
+            border-top: 1px solid #ccc;
+        }
+
+        /* --- Buttons --- */
+        .btn {
+            background-color: var(--primary-color);
+            color: var(--white);
+            border: none;
+            padding: 10px 20px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+
+        .btn:hover {
+            opacity: 0.9;
+        }
+
+        .btn:disabled {
+            background-color: #cccccc;
+            cursor: not-allowed;
+        }
+
+        .btn-outline {
+            background-color: transparent;
+            color: var(--primary-color);
+            border: 2px solid var(--primary-color);
+            font-weight: bold;
+        }
+
+        .btn-danger {
+            background-color: var(--danger-color);
+        }
+
+        .btn-success {
+            background-color: var(--success-color);
+        }
+
+        /* --- Validation Badges & Status --- */
+        .badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 13px;
+            font-weight: bold;
+            color: var(--white);
+            text-transform: uppercase;
+        }
+
+        .status-registered {
+            background-color: #6c757d;
+        }
+
+        .status-validated {
+            background-color: var(--success-color);
+        }
+
+        .status-rejected {
+            background-color: var(--danger-color);
+        }
+
+        .version-badge {
+            color: var(--primary-color);
+            border: 1px solid var(--primary-color);
+            background-color: transparent;
+        }
+
+        .metadata-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        /* --- Controls Bar --- */
+        .controls-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .custom-select select {
+            background-color: var(--primary-color);
+            color: var(--white);
+            border: 1px solid var(--primary-color);
+            padding: 8px 30px 8px 15px;
+            font-size: 16px;
+            cursor: pointer;
+            appearance: none;
+            background-image: url('data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22292.4%22%20height%3D%22292.4%22%3E%3Cpath%20fill%3D%22%23FFFFFF%22%20d%3D%22M287%2069.4a17.6%2017.6%200%200%200-13-5.4H18.4c-5%200-9.3%201.8-12.9%205.4A17.6%2017.6%200%200%200%200%2082.2c0%205%201.8%209.3%205.4%2012.9l128%20127.9c3.6%203.6%207.8%205.4%2012.8%205.4s9.2-1.8%2012.8-5.4L287%2095c3.5-3.5%205.4-7.8%205.4-12.8%200-5-1.9-9.2-5.5-12.8z%22%2F%3E%3C%2Fsvg%3E');
+            background-repeat: no-repeat;
+            background-position: right 10px top 50%;
+            background-size: 12px auto;
+            min-width: 150px;
+        }
+
+        .pagination {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .btn-page {
+            background-color: var(--primary-color);
+            color: var(--white);
+            border: none;
+            padding: 6px 15px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .current-page {
+            background-color: var(--primary-color);
+            color: var(--white);
+            padding: 6px 15px;
+            font-weight: bold;
+        }
+
+        .info-btn {
+            background-color: var(--primary-color);
+            color: var(--white);
+            border: none;
+            border-radius: 50%;
+            width: 28px;
+            height: 28px;
+            font-family: "Times New Roman", Times, serif;
+            font-size: 16px;
+            font-weight: bold;
+            font-style: italic;
+            cursor: pointer;
+            margin-left: 10px;
+        }
+
+        /* --- Shared Grids --- */
+        .day-card,
+        .monthly-card,
+        .weekly-card {
+            text-align: center;
+            border: 2px solid var(--primary-color);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            position: relative;
+        }
+
+        .error {
+            border-color: var(--danger-color);
+        }
+
+        .error .count {
+            color: var(--danger-color) !important;
+            font-weight: bold;
+        }
+
+        /* Monthly Specific */
+        .monthly-summary-banner {
+            border: 2px solid var(--primary-color);
+            border-radius: 12px;
+            padding: 15px 20px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            background: repeating-linear-gradient(90deg, #f0f0f0, #f0f0f0 1px, var(--white) 1px, var(--white) 4px);
+        }
+
+        .summary-block {
+            text-align: center;
+        }
+
+        .summary-label {
+            font-size: 12px;
+            color: var(--text-main);
+            text-transform: uppercase;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .summary-value {
+            font-size: 18px;
+            font-weight: bold;
+            color: var(--primary-color);
+        }
+
+        .summary-value.warn {
+            color: var(--warning-color);
+        }
+
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .day-card {
+            padding: 10px 5px;
+            min-height: 55px;
+            background: repeating-linear-gradient(90deg, var(--hatch-line), var(--hatch-line) 1px, var(--white) 1px, var(--white) 4px);
+        }
+
+        .day-card .date {
+            font-size: 13px;
+            font-weight: bold;
+            color: var(--primary-color);
+            margin-bottom: 4px;
+        }
+
+        .day-card .count {
+            font-size: 15px;
+            color: var(--secondary-color);
+            background-color: rgba(255, 255, 255, 0.8);
+            display: inline-block;
+            padding: 2px 5px;
+        }
+
+        /* Yearly Specific */
+        .summary-top-line {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 30px;
+            margin-bottom: 20px;
+            padding: 10px;
+            border-bottom: 1px dashed var(--primary-color);
+        }
+
+        .summary-val {
+            font-size: 18px;
+            font-weight: bold;
+            color: var(--primary-color);
+        }
+
+        .summary-val.warn {
+            color: var(--warning-color);
+        }
+
+        .yearly-monthly-grid {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .monthly-card {
+            padding: 15px 5px;
+            border-radius: 8px;
+            min-height: 80px;
+            background: repeating-linear-gradient(90deg, #f0f3f2, #f0f3f2 2px, var(--white) 2px, var(--white) 6px);
+        }
+
+        .monthly-card .month-name {
+            font-weight: bold;
+            color: var(--primary-color);
+            margin-bottom: 10px;
+            font-size: 16px;
+        }
+
+        .monthly-card .count {
+            font-size: 14px;
+            color: var(--secondary-color);
+        }
+
+        .yearly-weekly-grid {
+            display: grid;
+            grid-template-columns: repeat(13, 1fr);
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .weekly-card {
+            padding: 5px;
+            border-radius: 6px;
+            background: var(--white);
+        }
+
+        .weekly-card .week-name {
+            font-weight: bold;
+            color: var(--primary-color);
+            font-size: 13px;
+            margin-bottom: 2px;
+        }
+
+        .weekly-card .count {
+            font-size: 12px;
+            color: var(--secondary-color);
+        }
+
+        /* --- Business Rules Evaluation Checklist --- */
+        .br-section {
+            border-top: 2px solid var(--primary-color);
+            padding-top: 20px;
+            margin-bottom: 20px;
+        }
+
+        .br-section h3 {
+            margin-top: 0;
+            color: var(--primary-color);
+            font-size: 16px;
+            margin-bottom: 15px;
+        }
+
+        .br-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+        }
+
+        .br-table th,
+        .br-table td {
+            padding: 10px;
+            border-bottom: 1px solid #ccc;
+            text-align: left;
+        }
+
+        .br-table th {
+            color: var(--secondary-color);
+            font-weight: bold;
+        }
+
+        .status-icon {
+            font-weight: bold;
+            display: inline-block;
+            width: 20px;
+        }
+
+        .status-pass {
+            color: var(--success-color);
+            font-weight: bold;
+        }
+
+        .status-warn {
+            color: var(--warning-color);
+            font-weight: bold;
+        }
+
+        .status-fail {
+            color: var(--danger-color);
+            font-weight: bold;
+        }
+
+        /* --- View Containers --- */
+        .view-section {
+            display: none;
+        }
+
+        .view-section.active {
+            display: block;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: var(--secondary-color);
+            font-style: italic;
+        }
+
+        /* --- Modals --- */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.6);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-content {
+            background: var(--white);
+            padding: 30px;
+            border: 3px solid var(--primary-color);
+            width: 100%;
+            max-width: 650px;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .modal-header h2 {
+            margin: 0;
+            color: var(--primary-color);
+            font-size: 20px;
+        }
+
+        .close-btn {
+            cursor: pointer;
+            font-size: 28px;
+            line-height: 1;
+            color: var(--primary-color);
+        }
+
+        .history-table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+        }
+
+        .history-table th,
+        .history-table td {
+            border-bottom: 1px solid #ddd;
+            padding: 10px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="main-container">
+        <div class="content-layer">
+
+            <div class="tabs-container">
+                <button class="tab" onclick="switchTab('weekly')">Weekly</button>
+                <button class="tab active" id="tab-monthly" onclick="switchTab('monthly')">Monthly</button>
+                <button class="tab" id="tab-yearly" onclick="switchTab('yearly')">Yearly</button>
+            </div>
+
+            <!-- ======================= -->
+            <!--      MONTHLY VIEW       -->
+            <!-- ======================= -->
+            <div id="monthly-view" class="view-section active">
+                <div class="section-box header-action-bar">
+                    <button class="btn btn-outline" onclick="monthly_downloadTemplate()">Download Template
+                        (Monthly)</button>
+                    <button class="btn btn-outline" onclick="openHistory('monthly')">View History</button>
+                    <input type="file" id="monthlyFileInput" accept=".csv" style="display: none;"
+                        onchange="monthly_handleFile(event)">
+                    <button class="btn" onclick="document.getElementById('monthlyFileInput').click()">Import Request
+                        (Monthly)</button>
+                </div>
+
+                <div class="section-box">
+                    <div class="controls-bar">
+                        <div class="custom-select">
+                            <select id="monthly-offtaker" onchange="monthly_changeOfftaker()">
+                                <option value="Virya">Virya</option>
+                                <option value="Messer">Messer</option>
+                            </select>
+                        </div>
+                        <div id="monthly-metadata" class="metadata-group"></div>
+                        <div class="pagination">
+                            <button class="btn-page" onclick="monthly_changeMonth(-1)">&lt;</button>
+                            <div id="monthly-page-label" class="current-page">01-2027</div>
+                            <button class="btn-page" onclick="monthly_changeMonth(1)">&gt;</button>
+                            <button class="info-btn"
+                                onclick="document.getElementById('monthlyLegendModal').style.display='flex'">i</button>
+                        </div>
+                    </div>
+
+                    <div id="monthly-empty" class="empty-state">No monthly nominations uploaded. Please import a CSV.
+                    </div>
+
+                    <div id="monthly-data" style="display:none;">
+                        <div class="monthly-summary-banner" id="monthly-summary"></div>
+                        <div class="calendar-grid" id="monthly-grid"></div>
+                        <div class="br-section">
+                            <h3>Business Rules (Monthly Level)</h3>
+                            <table class="br-table">
+                                <tbody id="monthly-br"></tbody>
+                            </table>
+                        </div>
+                        <div class="footer-action-bar" id="monthly-footer"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ======================= -->
+            <!--       YEARLY VIEW       -->
+            <!-- ======================= -->
+            <div id="yearly-view" class="view-section">
+                <div class="section-box header-action-bar">
+                    <button class="btn btn-outline" onclick="yearly_downloadTemplate()">Download Template
+                        (Yearly)</button>
+                    <button class="btn btn-outline" onclick="openHistory('yearly')">View History</button>
+                    <input type="file" id="yearlyFileInput" accept=".csv" style="display: none;"
+                        onchange="yearly_handleFile(event)">
+                    <button class="btn" onclick="document.getElementById('yearlyFileInput').click()">Import Request
+                        (Yearly)</button>
+                </div>
+
+                <div class="section-box">
+                    <div class="controls-bar">
+                        <div class="custom-select">
+                            <select id="yearly-offtaker" onchange="yearly_changeOfftaker()">
+                                <option value="Virya">Virya</option>
+                                <option value="Messer">Messer</option>
+                            </select>
+                        </div>
+                        <div id="yearly-metadata" class="metadata-group"></div>
+                        <div class="pagination">
+                            <button class="btn-page" onclick="yearly_changeYear(-1)">&lt;</button>
+                            <div id="yearly-page-label" class="current-page">2027</div>
+                            <button class="btn-page" onclick="yearly_changeYear(1)">&gt;</button>
+                        </div>
+                    </div>
+
+                    <div id="yearly-empty" class="empty-state">No yearly nominations uploaded. Please import a CSV.
+                    </div>
+
+                    <div id="yearly-data" style="display:none;">
+                        <div class="summary-top-line" id="yearly-summary"></div>
+
+                        <h3 style="margin:0 0 10px; color:var(--primary-color); font-size:16px;">Monthly Breakdown</h3>
+                        <div class="yearly-monthly-grid" id="yearly-monthly-grid"></div>
+
+                        <h3 style="margin:0 0 10px; color:var(--primary-color); font-size:16px;">Weekly Breakdown (W1 -
+                            W52)</h3>
+                        <div class="yearly-weekly-grid" id="yearly-weekly-grid"></div>
+
+                        <div class="br-section">
+                            <h3>Business Rules (Yearly Level)</h3>
+                            <table class="br-table">
+                                <tbody id="yearly-br"></tbody>
+                            </table>
+                        </div>
+                        <div class="footer-action-bar" id="yearly-footer"></div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- ======================= -->
+    <!--         MODALS          -->
+    <!-- ======================= -->
+    <div class="modal-overlay" id="historyModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="history-modal-title">Version History</h2>
+                <span class="close-btn"
+                    onclick="document.getElementById('historyModal').style.display='none'">&times;</span>
+            </div>
+            <table class="history-table">
+                <thead id="history-thead"></thead>
+                <tbody id="history-tbody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="monthlyLegendModal">
+        <div class="modal-content" style="max-width: 450px;">
+            <div class="modal-header">
+                <h2>Legend</h2>
+                <span class="close-btn"
+                    onclick="document.getElementById('monthlyLegendModal').style.display='none'">&times;</span>
+            </div>
+            <p>Status indicators for days inside the calendar grid (Monthly view):</p>
+            <ul style="line-height: 1.6;">
+                <li><b>Standard hatch:</b> Normal active day</li>
+                <li><b style="color: var(--danger-color)">Red Border:</b> Exceeds daily max plant capacity</li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- ======================= -->
+    <!--       JAVASCRIPT        -->
+    <!-- ======================= -->
+    <script>
+        // --- Constants ---
+        const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+        const CONFIG = {
+            monthly: { maxPerDay: 8, tol: 0.10 },
+            yearly: { maxM: 250, maxW: 70, tol: 0.10, deadline: "30 Jun 2025" },
+            targets: { Virya: 110, Messer: 80 }
+        };
+
+        // --- Global State ---
+        let appState = {
+            activeTab: 'monthly',
+            monthlyConfig: { month: 0, year: 2027, offtaker: "Virya", activeId: 3 },
+            yearlyConfig: { year: 2027, offtaker: "Virya", activeId: 3 },
+
+            dbMonthly: [
+                { id: 1, offtaker: "Virya", month: 0, year: 2027, version: 1, status: "Rejected", submitDate: "20 Dec 2026", data: [4, 7, 0, 1, 6, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7], total: 124 },
+                { id: 2, offtaker: "Virya", month: 0, year: 2027, version: 2, status: "Validated", submitDate: "23 Dec 2026", data: [4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4], total: 124 },
+                { id: 3, offtaker: "Virya", month: 0, year: 2027, version: 3, status: "Registered", submitDate: "25 Dec 2026", data: [5, 5, 0, 2, 7, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5], total: 110 }
+            ],
+            dbYearly: [
+                { id: 1, offtaker: "Virya", year: 2027, version: 1, status: "Rejected", submitDate: "03 Jul 2025", yearlyTarget: 1300, mData: [150, 150, 150, 150, 108, 108, 108, 108, 108, 108, 108, 120], wData: new Array(52).fill(75) }, // Hard constraint fail mock
+                { id: 2, offtaker: "Virya", year: 2027, version: 2, status: "Validated", submitDate: "05 Jul 2025", yearlyTarget: 1300, mData: [108, 108, 108, 108, 108, 108, 108, 108, 108, 108, 108, 112], wData: new Array(52).fill(25) },
+                { id: 3, offtaker: "Virya", year: 2027, version: 3, status: "Registered", submitDate: "10 Jul 2025", yearlyTarget: 1300, mData: [110, 110, 110, 110, 110, 110, 110, 110, 110, 110, 110, 90], wData: new Array(52).fill(25) }
+            ]
+        };
+
+        // --- UI Navigation ---
+        function switchTab(tab) {
+            if (tab === 'weekly') { alert("Weekly UI implementation not requested."); return; }
+
+            document.getElementById('tab-monthly').classList.remove('active');
+            document.getElementById('tab-yearly').classList.remove('active');
+            document.getElementById('tab-' + tab).classList.add('active');
+
+            document.getElementById('monthly-view').classList.remove('active');
+            document.getElementById('yearly-view').classList.remove('active');
+            document.getElementById(tab + '-view').classList.add('active');
+
+            appState.activeTab = tab;
+            render();
+        }
+
+        function init() { render(); }
+
+        function render() {
+            if (appState.activeTab === 'monthly') renderMonthly();
+            else renderYearly();
+        }
+
+        // ==========================================
+        //           MONTHLY LOGIC
+        // ==========================================
+        function renderMonthly() {
+            const C = appState.monthlyConfig;
+            document.getElementById('monthly-page-label').innerText = `${String(C.month + 1).padStart(2, '0')}-${C.year}`;
+            document.getElementById('monthly-offtaker').value = C.offtaker;
+
+            const record = appState.dbMonthly.find(n => n.id === C.activeId);
+            const exists = appState.dbMonthly.some(n => n.offtaker === C.offtaker && n.month === C.month && n.year === C.year);
+
+            if (!record || !exists) {
+                document.getElementById('monthly-data').style.display = 'none';
+                document.getElementById('monthly-empty').style.display = 'block';
+                document.getElementById('monthly-metadata').innerHTML = '';
+                return;
+            }
+
+            document.getElementById('monthly-data').style.display = 'block';
+            document.getElementById('monthly-empty').style.display = 'none';
+
+            // Meta
+            document.getElementById('monthly-metadata').innerHTML = `<span class="badge version-badge">Version: ${record.version}</span><span class="badge status-${record.status.toLowerCase()}">${record.status}</span><span style="font-size:12px; color:#555;">Sub: ${record.submitDate}</span>`;
+
+            // Summary
+            const target = CONFIG.targets[C.offtaker];
+            const dp = ((record.total - target) / target * 100).toFixed(1);
+            const isWarn = Math.abs(dp) > (CONFIG.monthly.tol * 100);
+            document.getElementById('monthly-summary').innerHTML = `
+            <div style="font-size:20px; font-weight:bold; color:var(--primary-color);">${monthNames[C.month]} ${C.year}</div>
+            <div class="summary-block"><div class="summary-label">Monthly Total</div><div class="summary-value ${isWarn ? 'warn' : ''}">${record.total} trk <span style="font-size:13px; color:var(--danger-color); font-weight:normal;">(${dp > 0 ? '+' : ''}${dp}%)</span></div></div>
+            <div class="summary-block"><div class="summary-label">Yearly Ref</div><div class="summary-value" style="color:var(--secondary-color)">${target} trk</div></div>
+        `;
+
+            // Grid
+            document.getElementById('monthly-grid').innerHTML = record.data.map((v, i) => `
+            <div class="day-card ${v > CONFIG.monthly.maxPerDay ? 'error' : ''}">
+                <div class="date">${String(i + 1).padStart(2, '0')} ${monthNames[C.month]}</div><div class="count">${v}</div>
+            </div>`).join('');
+
+            // Rules
+            const isMBr03F = record.data.some(v => v > CONFIG.monthly.maxPerDay);
+            document.getElementById('monthly-br').innerHTML = `
+            <tr><td class="status-pass"><span class="status-icon">✔</span> Pass</td><td><strong>BR01</strong> (Hard)</td><td>Daily Total Consistency</td><td>Sum of daily values matches the declared Monthly Total.</td></tr>
+            <tr><td class="${isWarn ? 'status-warn' : 'status-pass'}"><span class="status-icon">${isWarn ? '⚠' : '✔'}</span> ${isWarn ? 'Warn' : 'Pass'}</td><td><strong>BR02</strong> (Soft)</td><td>Yearly Target Alignment</td><td>Monthly sum (${record.total}) deviates by <strong>${dp}%</strong> from Yearly Reference (${target}). Max allowed: 10%.</td></tr>
+            <tr><td class="${isMBr03F ? 'status-fail' : 'status-pass'}"><span class="status-icon">${isMBr03F ? '✖' : '✔'}</span> ${isMBr03F ? 'Fail' : 'Pass'}</td><td><strong>BR03</strong> (Hard)</td><td>Daily Plant Capacity</td><td>${isMBr03F ? '<strong style="color:var(--danger-color)">A daily value exceeds maximum plant capacity limits!</strong>' : 'No individual day exceeds plant capacity.'}</td></tr>
+        `;
+
+            // Actions
+            if (record.status === 'Registered') {
+                document.getElementById('monthly-footer').innerHTML = `<button class="btn btn-danger" onclick="executeMonthlyAction('Rejected')">Reject</button><button class="btn btn-success" onclick="executeMonthlyAction('Validated')" ${isMBr03F ? 'disabled' : ''}>Validate</button>`;
+            } else if (record.status === 'Validated') {
+                document.getElementById('monthly-footer').innerHTML = `<button class="btn btn-danger" onclick="executeMonthlyAction('Rejected')">Reject (Revoke)</button>`;
+            } else {
+                document.getElementById('monthly-footer').innerHTML = '';
+            }
+        }
+
+        function monthly_changeMonth(delta) {
+            const C = appState.monthlyConfig;
+            C.month += delta;
+            if (C.month > 11) { C.month = 0; C.year++; } if (C.month < 0) { C.month = 11; C.year--; }
+            const r = appState.dbMonthly.filter(n => n.month === C.month && n.year === C.year && n.offtaker === C.offtaker).sort((a, b) => b.version - a.version)[0];
+            C.activeId = r ? r.id : null;
+            render();
+        }
+        function monthly_changeOfftaker() {
+            const C = appState.monthlyConfig; C.offtaker = document.getElementById('monthly-offtaker').value;
+            const r = appState.dbMonthly.filter(n => n.month === C.month && n.year === C.year && n.offtaker === C.offtaker).sort((a, b) => b.version - a.version)[0];
+            C.activeId = r ? r.id : null; render();
+        }
+        function executeMonthlyAction(status) {
+            if (status === 'Rejected') {
+                appState.dbMonthly = appState.dbMonthly.filter(n => n.id !== appState.monthlyConfig.activeId);
+                const C = appState.monthlyConfig;
+                const r = appState.dbMonthly.filter(n => n.month === C.month && n.year === C.year && n.offtaker === C.offtaker).sort((a, b) => b.version - a.version)[0];
+                C.activeId = r ? r.id : null;
+                alert(`Version Rejected! The record has been deleted and the system has reverted to the previous version.`);
+            } else {
+                appState.dbMonthly.find(n => n.id === appState.monthlyConfig.activeId).status = status;
+            }
+            render();
+        }
+
+        // ==========================================
+        //           YEARLY LOGIC
+        // ==========================================
+        function renderYearly() {
+            const C = appState.yearlyConfig;
+            document.getElementById('yearly-page-label').innerText = C.year;
+            document.getElementById('yearly-offtaker').value = C.offtaker;
+
+            const record = appState.dbYearly.find(n => n.id === C.activeId);
+            const exists = appState.dbYearly.some(n => n.offtaker === C.offtaker && n.year === C.year);
+
+            if (!record || !exists) {
+                document.getElementById('yearly-data').style.display = 'none';
+                document.getElementById('yearly-empty').style.display = 'block';
+                document.getElementById('yearly-metadata').innerHTML = '';
+                return;
+            }
+
+            document.getElementById('yearly-data').style.display = 'block';
+            document.getElementById('yearly-empty').style.display = 'none';
+
+            // Meta
+            document.getElementById('yearly-metadata').innerHTML = `<span class="badge version-badge">Version: ${record.version}</span><span class="badge status-${record.status.toLowerCase()}">${record.status}</span><span style="font-size:12px; color:#555;">Sub: ${record.submitDate}</span>`;
+
+            // Data Calculations
+            const sumM = record.mData.reduce((a, b) => a + b, 0);
+            const sumW = record.wData.reduce((a, b) => a + b, 0);
+            const wmFail = sumM !== record.yearlyTarget;
+            const wwPct = Math.abs((sumW - record.yearlyTarget) / record.yearlyTarget);
+            const wwFail = wwPct > CONFIG.yearly.tol;
+            const capFailM = Math.max(...record.mData) > CONFIG.yearly.maxM;
+            const capFailW = Math.max(...record.wData) > CONFIG.yearly.maxW;
+
+            // Summary
+            document.getElementById('yearly-summary').innerHTML = `
+            <div>Target Provided: <span class="summary-val">${record.yearlyTarget} trk</span></div>
+            <div>Monthly Sum: <span class="summary-val ${wmFail ? 'warn' : ''}">${sumM} trk</span></div>
+            <div>Weekly Sum: <span class="summary-val ${wwFail ? 'warn' : ''}">${sumW} trk</span></div>
+        `;
+
+            // Grids
+            document.getElementById('yearly-monthly-grid').innerHTML = record.mData.map((v, i) => `
+            <div class="monthly-card ${v > CONFIG.yearly.maxM ? 'error' : ''}">
+                <div class="month-name">${monthNames[i]}</div><div class="count">${v} trucks</div>
+            </div>`).join('');
+
+            document.getElementById('yearly-weekly-grid').innerHTML = record.wData.map((v, i) => `
+            <div class="weekly-card ${v > CONFIG.yearly.maxW ? 'error' : ''}">
+                <div class="week-name">W${i + 1}</div><div class="count">${v}</div>
+            </div>`).join('');
+
+            // Rules
+            document.getElementById('yearly-br').innerHTML = `
+            <tr><td class="${wmFail ? 'status-warn' : 'status-pass'}"><span class="status-icon">${wmFail ? '⚠' : '✔'}</span> ${wmFail ? 'Warn' : 'Pass'}</td><td><strong>BR01</strong> (Soft)</td><td>Monthly Sum Consistency</td><td>${wmFail ? `<span style="color:var(--warning-color)">Sum of months (${sumM}) does not equal Yearly Target (${record.yearlyTarget}).</span>` : `Sum of months equals Yearly target (${record.yearlyTarget}).`}</td></tr>
+            <tr><td class="${wwFail ? 'status-warn' : 'status-pass'}"><span class="status-icon">${wwFail ? '⚠' : '✔'}</span> ${wwFail ? 'Warn' : 'Pass'}</td><td><strong>BR02</strong> (Soft)</td><td>Weekly Sum Threshold</td><td>Weekly sum (${sumW}) deviates by <strong>${(wwPct * 100).toFixed(1)}%</strong> from Yearly target. Max allowed: 10%.</td></tr>
+            <tr><td class="${(capFailM || capFailW) ? 'status-fail' : 'status-pass'}"><span class="status-icon">${(capFailM || capFailW) ? '✖' : '✔'}</span> ${(capFailM || capFailW) ? 'Fail' : 'Pass'}</td><td><strong>BR03</strong> (Hard)</td><td>Plant Capacity Limit</td><td>${(capFailM || capFailW) ? '<strong style="color:var(--danger-color)">A weekly or monthly value exceeds plant capacity limits!</strong>' : 'No individual period exceeds maximum capacity.'}</td></tr>
+            <tr><td class="status-pass"><span class="status-icon">✔</span> Pass</td><td><strong>BR04</strong> (Soft)</td><td>Submission Deadline</td><td>Nomination submitted on time (Deadline: ${CONFIG.yearly.deadline}).</td></tr>
+        `;
+
+            // Actions
+            if (record.status === 'Registered') {
+                document.getElementById('yearly-footer').innerHTML = `<button class="btn btn-danger" onclick="executeYearlyAction('Rejected')">Reject</button><button class="btn btn-outline" onclick="executeYearlyAction('Validated')" ${(capFailM || capFailW) ? 'disabled' : ''}>Manual validate</button>` +
+                    ((capFailM || capFailW || wwFail || wmFail) ? `<button class="btn btn-success" disabled>Auto Confirm</button>` : `<button class="btn btn-success" onclick="yearlyBatch()">Auto Confirm</button>`);
+            } else if (record.status === 'Validated') {
+                document.getElementById('yearly-footer').innerHTML = `<button class="btn btn-danger" onclick="executeYearlyAction('Rejected')">Reject (Revoke)</button>`;
+            } else {
+                document.getElementById('yearly-footer').innerHTML = '';
+            }
+        }
+
+        function yearly_changeYear(delta) {
+            const C = appState.yearlyConfig; C.year += delta;
+            const r = appState.dbYearly.filter(n => n.year === C.year && n.offtaker === C.offtaker).sort((a, b) => b.version - a.version)[0];
+            C.activeId = r ? r.id : null; render();
+        }
+        function yearly_changeOfftaker() {
+            const C = appState.yearlyConfig; C.offtaker = document.getElementById('yearly-offtaker').value;
+            const r = appState.dbYearly.filter(n => n.year === C.year && n.offtaker === C.offtaker).sort((a, b) => b.version - a.version)[0];
+            C.activeId = r ? r.id : null; render();
+        }
+        function executeYearlyAction(status) {
+            if (status === 'Rejected') {
+                appState.dbYearly = appState.dbYearly.filter(n => n.id !== appState.yearlyConfig.activeId);
+                const C = appState.yearlyConfig;
+                const r = appState.dbYearly.filter(n => n.year === C.year && n.offtaker === C.offtaker).sort((a, b) => b.version - a.version)[0];
+                C.activeId = r ? r.id : null;
+                alert(`Version Rejected! The record has been deleted and the system has reverted to the previous version.`);
+            } else {
+                appState.dbYearly.find(n => n.id === appState.yearlyConfig.activeId).status = status;
+            }
+            render();
+        }
+        function yearlyBatch() { executeYearlyAction('Validated'); alert("Auto confirmed!"); }
+
+        // ==========================================
+        //        HISTORY / FILE / MOCK UTILS
+        // ==========================================
+        function openHistory(type) {
+            const isM = type === 'monthly';
+            const C = isM ? appState.monthlyConfig : appState.yearlyConfig;
+            const DB = isM ? appState.dbMonthly : appState.dbYearly;
+
+            const h = DB.filter(n => isM ? (n.month === C.month && n.year === C.year && n.offtaker === C.offtaker) : (n.year === C.year && n.offtaker === C.offtaker))
+                .sort((a, b) => b.version - a.version);
+
+            document.getElementById('history-modal-title').innerText = isM ? 'Monthly Versions' : 'Yearly Versions';
+            document.getElementById('history-thead').innerHTML = isM
+                ? `<tr><th>Ver</th><th>Date</th><th>Total</th><th>Status</th><th>Action</th></tr>`
+                : `<tr><th>Ver</th><th>Date</th><th>Target</th><th>Mon $\\Sigma$</th><th>Wk $\\Sigma$</th><th>Status</th><th>Action</th></tr>`;
+
+            document.getElementById('history-tbody').innerHTML = h.map(r => `
+            <tr>
+                <td>v${r.version} ${r.id === C.activeId ? '<span style="color:green;font-size:10px">(Active)</span>' : ''}</td>
+                <td>${r.submitDate}</td>
+                ${isM ? `<td>${r.total}</td>` : `<td>${r.yearlyTarget}</td><td>${r.mData.reduce((a, b) => a + b)}</td><td>${r.wData.reduce((a, b) => a + b)}</td>`}
+                <td><span class="badge status-${r.status.toLowerCase()}">${r.status}</span></td>
+                <td><button class="btn btn-outline" style="padding:2px 6px" onclick="setHistoryActive('${type}', ${r.id})">View</button></td>
+            </tr>`).join('') || `<tr><td colspan="6">No History found</td></tr>`;
+            document.getElementById('historyModal').style.display = 'flex';
+        }
+
+        function setHistoryActive(type, id) {
+            if (type === 'monthly') appState.monthlyConfig.activeId = id; else appState.yearlyConfig.activeId = id;
+            document.getElementById('historyModal').style.display = 'none';
+            render();
+        }
+
+        /* Modals & Dummies */
+        window.onclick = function (e) { if (e.target === document.getElementById('historyModal')) document.getElementById('historyModal').style.display = 'none'; }
+        function monthly_downloadTemplate() { alert("Simulating Monthly CSV Download"); }
+        function yearly_downloadTemplate() { alert("Simulating Yearly CSV Download"); }
+        function monthly_handleFile(e) {
+            if (!e.target.files[0]) return;
+            const C = appState.monthlyConfig; const next = appState.dbMonthly.filter(n => n.year === C.year && n.offtaker === C.offtaker).length + 1;
+            const id = Date.now(); appState.dbMonthly.push({ id, offtaker: C.offtaker, month: C.month, year: C.year, version: next, status: "Registered", submitDate: "New Input", data: new Array(31).fill(4), total: 31 * 4 });
+            C.activeId = id; e.target.value = ''; alert(`V${next} Generated`); render();
+        }
+        function yearly_handleFile(e) {
+            if (!e.target.files[0]) return;
+            const C = appState.yearlyConfig; const next = appState.dbYearly.filter(n => n.year === C.year && n.offtaker === C.offtaker).length + 1;
+            const id = Date.now(); appState.dbYearly.push({ id, offtaker: C.offtaker, year: C.year, version: next, status: "Registered", submitDate: "New Upload", yearlyTarget: 1300, mData: new Array(12).fill(108), wData: new Array(52).fill(25) });
+            C.activeId = id; e.target.value = ''; alert(`V${next} Generated`); render();
+        }
+
+        // --- Init ---
+        window.onload = init;
+    </script>
+
+</body>
+
+</html>

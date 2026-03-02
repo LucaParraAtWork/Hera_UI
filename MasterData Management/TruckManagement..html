@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FA – Truck Management Registry</title>
+    <style>
+        :root {
+            /* Colors matched to the screenshot's UI */
+            --primary-color: #174f46;
+            /* Dark teal (buttons, borders) */
+            --secondary-color: #5c847a;
+            /* Muted medium teal (active tabs) */
+            --success-color: #174f46;
+            --warning-color: #b58500;
+            --danger-color: #9c2b2b;
+            /* Alert triangle red */
+            --light-gray: #f4f4f4;
+            /* Backgrounds */
+            --border-color: #174f46;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            /* Standard enterprise sans-serif */
+            background-color: #ffffff;
+            margin: 0;
+            padding: 20px;
+            color: #333;
+        }
+
+        /* --- Main Layout & Double Border Replay --- */
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background-color: #fff;
+            padding: 20px;
+            border-radius: 0;
+            /* Removing rounded corners */
+            box-shadow: none;
+
+            /* Replicating the double border look from the image */
+            border: 3px solid var(--primary-color);
+            position: relative;
+        }
+
+        .container::before {
+            content: "";
+            position: absolute;
+            top: 4px;
+            left: 4px;
+            right: 4px;
+            bottom: 4px;
+            border: 1px solid var(--primary-color);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* Ensure content sits above the absolute inner border */
+        h1,
+        .toolbar,
+        .table-responsive {
+            position: relative;
+            z-index: 1;
+        }
+
+        h1 {
+            margin-top: 5px;
+            color: var(--primary-color);
+            border-bottom: 2px solid var(--primary-color);
+            padding-bottom: 15px;
+            margin-bottom: 25px;
+            font-weight: normal;
+        }
+
+        /* --- Toolbar Section (Search, Filter, Add) --- */
+        .toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 20px;
+            padding: 15px;
+            background-color: #fff;
+            border: 2px solid var(--primary-color);
+        }
+
+        .filters {
+            display: flex;
+            gap: 10px;
+            flex-grow: 1;
+        }
+
+        .form-control {
+            padding: 8px 12px;
+            border: 1px solid var(--primary-color);
+            border-radius: 0;
+            font-size: 14px;
+            color: var(--primary-color);
+        }
+
+        input.form-control {
+            min-width: 250px;
+        }
+
+        select.form-control {
+            min-width: 180px;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 0;
+            /* Sharp square corners */
+            cursor: pointer;
+            font-weight: normal;
+            font-size: 15px;
+            transition: opacity 0.2s;
+        }
+
+        .btn-primary {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            opacity: 0.9;
+        }
+
+        /* Secondary matched to the lighter "Weekly" tab color */
+        .btn-secondary {
+            background-color: var(--secondary-color);
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            opacity: 0.9;
+        }
+
+        .btn-danger {
+            background-color: var(--danger-color);
+            color: white;
+        }
+
+        .btn-sm {
+            padding: 6px 12px;
+            font-size: 13px;
+        }
+
+        /* --- Data Table Section --- */
+        .table-responsive {
+            overflow-x: auto;
+            border: 2px solid var(--primary-color);
+            padding: 10px;
+            background-color: #fff;
+        }
+
+        .truck-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .truck-table th,
+        .truck-table td {
+            text-align: left;
+            padding: 12px 15px;
+            border: 1px solid #ccc;
+            /* Lighter inner borders for grid feel */
+        }
+
+        .truck-table th {
+            background-color: #fff;
+            color: var(--primary-color);
+            font-weight: normal;
+            border-bottom: 2px solid var(--primary-color);
+            border-top: 1px solid var(--primary-color);
+        }
+
+        /* Status Badges */
+        .status-badge {
+            padding: 4px 8px;
+            border-radius: 0;
+            /* Square borders instead of pills */
+            font-size: 12px;
+            font-weight: normal;
+            border: 1px solid;
+            display: inline-block;
+        }
+
+        .status-qualified {
+            background-color: #fff;
+            color: var(--primary-color);
+            border-color: var(--primary-color);
+        }
+
+        .status-prequalified {
+            background-color: #fff;
+            color: var(--warning-color);
+            border-color: var(--warning-color);
+        }
+
+        .status-unqualified {
+            background-color: #fff;
+            color: var(--danger-color);
+            border-color: var(--danger-color);
+        }
+
+        /* --- Modal (Add/Edit Form) --- */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.6);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 25px;
+            border-radius: 0;
+            width: 100%;
+            max-width: 500px;
+            border: 3px solid var(--primary-color);
+            box-shadow: 0 0 0 3px #fff inset, 0 0 0 4px var(--primary-color) inset;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            color: var(--primary-color);
+            border-bottom: 1px solid var(--primary-color);
+            padding-bottom: 10px;
+        }
+
+        .modal-header h2 {
+            margin: 0;
+            font-weight: normal;
+        }
+
+        .close-btn {
+            cursor: pointer;
+            font-size: 28px;
+            line-height: 1;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            color: var(--primary-color);
+        }
+
+        .form-group .form-control {
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        .form-text {
+            font-size: 12px;
+            color: var(--primary-color);
+            margin-top: 5px;
+            opacity: 0.8;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+        <h1>Truck Management Registry</h1>
+
+        <div class="toolbar">
+            <div class="filters">
+                <input type="text" class="form-control" placeholder="Search by License Plate...">
+
+                <select class="form-control">
+                    <option value="">All Statuses</option>
+                    <option value="Qualified">Qualified</option>
+                    <option value="PreQualified">PreQualified</option>
+                    <option value="Unqualified">Unqualified</option>
+                </select>
+
+                <select class="form-control">
+                    <option value="">All Companies</option>
+                    <option value="1">Jost Group</option>
+                    <option value="2">FastHaul Inc.</option>
+                    <option value="3">Global Trans Logistics</option>
+                    <option value="4">EuroFreight Ltd.</option>
+                </select>
+            </div>
+            <button class="btn btn-primary" onclick="openModal()">+ Add New Truck</button>
+        </div>
+
+        <div class="table-responsive">
+            <table class="truck-table">
+                <thead>
+                    <tr>
+                        <th>License Plate</th>
+                        <th>Transport Company</th>
+                        <th>Qualification Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>1-XYZ-999</strong></td>
+                        <td>Global Trans Logistics (BR01)</td>
+                        <td><span class="status-badge status-qualified">Qualified</span></td>
+                        <td>
+                            <button class="btn btn-secondary btn-sm" onclick="openModal()">Edit</button>
+                            <button class="btn btn-danger btn-sm">Delete</button>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td><strong>2-ABC-123</strong></td>
+                        <td>FastHaul Inc. (BR02)</td>
+                        <td><span class="status-badge status-prequalified">Pre-Qualified</span></td>
+                        <td>
+                            <button class="btn btn-secondary btn-sm" onclick="openModal()">Edit</button>
+                            <button class="btn btn-danger btn-sm">Delete</button>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td><strong>TEMP-999</strong></td>
+                        <td>FastHaul Inc. (BR02)</td>
+                        <td><span class="status-badge status-unqualified">Unqualified</span></td>
+                        <td>
+                            <button class="btn btn-secondary btn-sm" onclick="openModal()">Edit</button>
+                            <button class="btn btn-danger btn-sm">Delete</button>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="truckModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Truck Details</h2>
+                <span class="close-btn" onclick="closeModal()">&times;</span>
+            </div>
+            <div class="modal-body">
+                <form>
+                    <div class="form-group">
+                        <label for="licensePlate">License Plate *</label>
+                        <input type="text" id="licensePlate" class="form-control" placeholder="e.g., 1-ABC-123"
+                            required>
+                        <div class="form-text">Must be unique based on currently active trucks.</div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="transportCompany">Transport Company (BR01) *</label>
+                        <select id="transportCompany" class="form-control" required>
+                            <option value="">Select Company...</option>
+                            <option value="1">Jost Group</option>
+                            <option value="2">FastHaul Inc.</option>
+                            <option value="3">Global Trans Logistics</option>
+                            <option value="4">EuroFreight Ltd.</option>
+                        </select>
+                        <div class="form-text">Truck must be linked to an existing transport company.</div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="qualState">Qualification State</label>
+                        <select id="qualState" class="form-control">
+                            <option value="Unqualified">Unqualified</option>
+                            <option value="PreQualified">PreQualified</option>
+                            <option value="Qualified" selected>Qualified</option>
+                        </select>
+                    </div>
+
+                    <div style="text-align: right; margin-top: 20px;">
+                        <button type="button" class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+                        <button type="button" class="btn btn-primary">Save Truck Record</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const modal = document.getElementById('truckModal');
+
+        function openModal() {
+            modal.style.display = 'flex';
+        }
+
+        function closeModal() {
+            modal.style.display = 'none';
+        }
+
+        // Close modal if clicking outside the content box
+        window.onclick = function (event) {
+            if (event.target == modal) {
+                closeModal();
+            }
+        }
+    </script>
+
+</body>
+
+</html>

@@ -1,0 +1,968 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HERA - Loading Bay 1 Steering</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@400;600;700&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            --primary-dark: #185741;
+            --primary-light: #a7c17b;
+            --bg-grey: #f8fafc;
+            --text-dark: #0f172a;
+            --virya-green: #10b981;
+            --messer-blue: #3b82f6;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-grey);
+            height: 100vh;
+            overflow: hidden;
+            color: var(--text-dark);
+        }
+
+        h1,
+        h2,
+        h3,
+        h4 {
+            font-family: 'Outfit', sans-serif;
+        }
+
+        /* Canvas styling */
+        #combinedChart {
+            width: 100% !important;
+            height: 450px !important;
+            /* Increased height slightly for better visibility */
+            cursor: pointer;
+            /* Indicate interactivity */
+        }
+
+        .custom-scroll::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+
+        .custom-scroll::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: #ccc;
+            border-radius: 3px;
+        }
+
+        .custom-scroll::-webkit-scrollbar-thumb:hover {
+            background: #aaa;
+        }
+
+        .signal-badge {
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 0.70rem;
+            padding: 2px 6px;
+            background-color: #f3f4f6;
+            color: #4b5563;
+            border-radius: 4px;
+            border: 1px solid #d1d5db;
+            white-space: nowrap;
+        }
+
+        .toggle-btn.active {
+            background: linear-gradient(135deg, var(--primary-dark) 0%, #1e6b50 100%);
+            color: white;
+            border-color: var(--primary-dark);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+
+        .toggle-btn {
+            background-color: white;
+            color: #475569;
+            border: 1px solid #e2e8f0;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .toggle-btn:hover:not(.active) {
+            background-color: #f1f5f9;
+            border-color: #cbd5e1;
+        }
+
+        .premium-card {
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(241, 245, 249, 1);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.05);
+            transition: transform 0.2s ease;
+        }
+
+        .premium-card:hover {
+            transform: translateY(-2px);
+        }
+
+        /* Animations */
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .animate-fade-in {
+            animation: fadeIn 0.3s ease-out forwards;
+        }
+
+        /* Modal Backdrop */
+        .modal-backdrop {
+            background-color: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(2px);
+        }
+    </style>
+</head>
+
+<body class="flex h-screen w-full">
+
+    <!-- Sidebar -->
+    <aside class="w-64 bg-[#185741] text-white flex flex-col flex-shrink-0 transition-all duration-300 shadow-xl z-20">
+        <div class="p-6 flex items-center gap-3">
+            <i class="fa-solid fa-leaf text-2xl text-[#a7c17b]"></i>
+            <h1 class="text-2xl font-bold tracking-wider font-['Outfit']">HERA</h1>
+        </div>
+
+        <nav class="flex-1 overflow-y-auto px-4 py-4 space-y-1">
+            <a href="total.html"
+                class="flex items-center px-4 py-3 text-sm font-medium rounded-lg hover:bg-green-800 transition-colors text-green-100/90 hover:text-white">
+                <i class="fa-solid fa-industry w-5 h-5 flex items-center justify-center mr-3 opacity-80"></i>
+                Plant Supervision
+            </a>
+            <a href="#"
+                class="flex items-center px-4 py-3 text-sm font-medium rounded-lg hover:bg-green-800 transition-colors text-green-100/90 hover:text-white">
+                <i class="fa-regular fa-calendar-days w-5 h-5 flex items-center justify-center mr-3 opacity-80"></i>
+                Schedules
+            </a>
+            <a href="#"
+                class="flex items-center px-4 py-3 text-sm font-bold bg-[#dcfce7] text-[#14532d] rounded-lg transition-colors shadow-sm ring-1 ring-black/5">
+                <i class="fa-solid fa-truck-ramp-box w-5 h-5 flex items-center justify-center mr-3"></i>
+                Loading Bays
+            </a>
+            <a href="#"
+                class="flex items-center px-4 py-3 text-sm font-medium rounded-lg hover:bg-green-800 transition-colors text-green-100/90 hover:text-white">
+                <i class="fa-solid fa-file-signature w-5 h-5 flex items-center justify-center mr-3 opacity-80"></i>
+                Nominations
+            </a>
+            <a href="#"
+                class="flex items-center px-4 py-3 text-sm font-medium rounded-lg hover:bg-green-800 transition-colors text-green-100/90 hover:text-white">
+                <i class="fa-solid fa-bolt w-5 h-5 flex items-center justify-center mr-3 opacity-80"></i>
+                ETRM
+            </a>
+            <a href="#"
+                class="flex items-center px-4 py-3 text-sm font-medium rounded-lg hover:bg-green-800 transition-colors text-green-100/90 hover:text-white">
+                <i class="fa-solid fa-chart-line w-5 h-5 flex items-center justify-center mr-3 opacity-80"></i>
+                Market Gateway
+            </a>
+            <a href="#"
+                class="flex items-center px-4 py-3 text-sm font-medium rounded-lg hover:bg-green-800 transition-colors text-green-100/90 hover:text-white">
+                <i class="fa-solid fa-truck w-5 h-5 flex items-center justify-center mr-3 opacity-80"></i>
+                Truck Manager
+            </a>
+            <a href="#"
+                class="flex items-center px-4 py-3 text-sm font-medium rounded-lg hover:bg-green-800 transition-colors text-green-100/90 hover:text-white">
+                <i class="fa-solid fa-file-invoice-dollar w-5 h-5 flex items-center justify-center mr-3 opacity-80"></i>
+                Invoicing
+            </a>
+            <a href="#"
+                class="flex items-center px-4 py-3 text-sm font-medium rounded-lg hover:bg-green-800 transition-colors text-green-100/90 hover:text-white">
+                <i class="fa-solid fa-database w-5 h-5 flex items-center justify-center mr-3 opacity-80"></i>
+                Database
+            </a>
+            <a href="#"
+                class="flex items-center px-4 py-3 text-sm font-medium rounded-lg hover:bg-green-800 transition-colors text-green-100/90 hover:text-white">
+                <i class="fa-solid fa-flag w-5 h-5 flex items-center justify-center mr-3 opacity-80"></i>
+                Reporting
+            </a>
+        </nav>
+
+        <div class="p-4 text-xs text-green-200/60 border-t border-green-800/50">
+            System Status: <span class="text-[#a7c17b] font-bold">ONLINE</span>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 flex flex-col min-w-0 bg-[#f0f2f5] relative">
+
+        <!-- Header Controls -->
+        <header
+            class="bg-white shadow-sm px-8 py-4 flex justify-between items-center z-10 border-b border-gray-200 h-[72px]">
+            <div class="flex items-center space-x-6">
+                <!-- HERA Week Nav -->
+                <div class="flex items-center bg-gray-100 p-1 rounded-lg">
+                    <button
+                        class="w-8 h-8 flex items-center justify-center bg-white rounded shadow-sm text-gray-600 hover:text-[#185741] transition-colors">
+                        <i class="fa-solid fa-chevron-left text-xs"></i>
+                    </button>
+                    <div class="px-5 text-sm font-bold text-gray-700">Week 8</div>
+                    <button
+                        class="w-8 h-8 flex items-center justify-center text-gray-400 hover:text-[#185741] transition-colors">
+                        <i class="fa-solid fa-chevron-right text-xs"></i>
+                    </button>
+                    <button
+                        class="w-8 h-8 flex items-center justify-center text-gray-400 hover:text-[#185741] transition-colors ml-1 border-l border-gray-200 pl-1">
+                        <i class="fa-solid fa-angles-right text-xs"></i>
+                    </button>
+                </div>
+                <div class="text-sm font-medium text-gray-500">16 - 22 Feb 2026</div>
+            </div>
+
+            <div class="flex items-center gap-4">
+                <button
+                    class="px-4 py-2 bg-[#185741] text-white rounded shadow hover:bg-green-900 font-medium text-sm transition-colors flex items-center gap-2">
+                    <i class="fa-solid fa-circle text-[10px] text-green-400 animate-pulse"></i>
+                    Live View
+                </button>
+            </div>
+        </header>
+
+        <!-- Content Grid -->
+        <div class="flex-1 overflow-y-auto p-6 space-y-6 custom-scroll">
+
+            <!-- Visualization Section -->
+            <div class="premium-card rounded-2xl overflow-hidden mb-6">
+                <div class="px-8 py-5 border-b border-gray-100 bg-white/50 flex justify-between items-center">
+                    <div>
+                        <h3 class="text-lg font-bold text-slate-800">Nomination vs Realization</h3>
+                        <div class="flex items-center gap-3 text-xs mt-1">
+                            <span class="text-gray-400">Legend:</span>
+                            <div class="flex items-center gap-1">
+                                <span class="w-3 h-3 bg-[#10b981] rounded-sm shadow-sm"></span>
+                                <span class="font-medium text-slate-600">Virya</span>
+                            </div>
+                            <div class="flex items-center gap-1">
+                                <span class="w-3 h-3 bg-[#3b82f6] rounded-sm shadow-sm"></span>
+                                <span class="font-medium text-slate-600">Messer</span>
+                            </div>
+                            <div class="flex items-center gap-1 ml-2">
+                                <span class="w-6 h-0.5 border-t-2 border-dashed border-gray-400"></span>
+                                <span class="font-medium text-slate-600">Plan (Curve)</span>
+                            </div>
+                            <div class="flex items-center gap-1">
+                                <span class="w-6 h-0.5 bg-gray-600"></span>
+                                <span class="font-medium text-slate-600">Actual</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex rounded-lg shadow-sm bg-slate-100 p-1" role="group">
+                        <button type="button" onclick="setChartMode('flow')" id="btn-flow"
+                            class="toggle-btn active px-4 py-1.5 text-xs font-bold rounded-md focus:z-10 focus:ring-2 focus:ring-green-700 transition-all">
+                            Flow (g/s)
+                        </button>
+                        <button type="button" onclick="setChartMode('power')" id="btn-power"
+                            class="toggle-btn px-4 py-1.5 text-xs font-bold rounded-md focus:z-10 focus:ring-2 focus:ring-green-700 transition-all ml-1">
+                            Power (MW)
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Combined Canvas Container -->
+                <div class="relative w-full h-[450px] bg-white/40">
+                    <canvas id="combinedChart"></canvas>
+                    <div id="chartTooltip"
+                        class="absolute hidden bg-white/90 backdrop-blur border border-gray-200 shadow-xl rounded-lg px-3 py-2 text-xs text-slate-700 pointer-events-none z-20 font-medium">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Total Plant Power Section (New) -->
+            <div class="premium-card rounded-2xl overflow-hidden">
+                <div class="px-8 py-5 border-b border-gray-100 bg-white/50 flex justify-between items-center">
+                    <div>
+                        <h3 class="text-lg font-bold text-slate-800">Total Plant Power Consumption</h3>
+                        <div class="flex items-center gap-3 text-xs mt-1">
+                            <span class="text-gray-400">Legend:</span>
+                            <div class="flex items-center gap-1">
+                                <span
+                                    class="w-3 h-3 rounded-sm bg-gradient-to-r from-[#185741] to-[#10b981] shadow-sm"></span>
+                                <span class="font-medium text-slate-600">Aggregated Power (Net + Gas)</span>
+                            </div>
+                            <div class="ml-4 flex items-center gap-1">
+                                <span class="signal-key">Plant Max:</span>
+                                <span
+                                    class="bg-red-50 text-red-600 border border-red-100 px-1.5 py-0.5 rounded text-[10px] font-bold">25.0
+                                    MW</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <div class="text-xs text-slate-400 uppercase font-bold tracking-wider">Current Total</div>
+                        <div id="liveTotalPower"
+                            class="text-2xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-[#185741] to-[#10b981]">
+                            -- MW</div>
+                    </div>
+                </div>
+                <div class="relative w-full h-[300px] bg-white/40">
+                    <canvas id="totalPowerChart"></canvas>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- DETAIL MODAL -->
+        <div id="detailModal" class="hidden fixed inset-0 z-50 flex items-center justify-center modal-backdrop p-4">
+            <div
+                class="bg-white rounded-lg shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col animate-fade-in overflow-hidden">
+                <!-- Modal Header -->
+                <div class="px-6 py-4 border-b border-gray-200 bg-gray-50 flex justify-between items-center">
+                    <div>
+                        <h3 class="text-xl font-bold text-gray-800" id="modalTitle">Trailer Detail</h3>
+                        <div class="text-sm text-gray-500" id="modalSubtitle">Session ID: --</div>
+                    </div>
+                    <button onclick="closeModal()"
+                        class="text-gray-400 hover:text-gray-600 hover:bg-gray-200 p-2 rounded-full transition-colors">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M6 18L18 6M6 6l12 12"></path>
+                        </svg>
+                    </button>
+                </div>
+
+                <!-- Modal Content -->
+                <div class="flex-1 overflow-y-auto p-6 bg-white">
+                    <!-- KPIs -->
+                    <div class="grid grid-cols-3 gap-4 mb-6">
+                        <div class="p-4 rounded border border-gray-200 bg-gray-50">
+                            <div class="text-xs text-gray-500 uppercase font-bold">Expected Volume</div>
+                            <div class="text-2xl font-bold text-gray-700 mt-1" id="modalExpVol">-- kg</div>
+                        </div>
+                        <div class="p-4 rounded border border-gray-200 bg-gray-50">
+                            <div class="text-xs text-gray-500 uppercase font-bold">Actual Volume</div>
+                            <div class="text-2xl font-bold text-blue-600 mt-1" id="modalActVol">-- kg</div>
+                        </div>
+                        <div class="p-4 rounded border border-gray-200 bg-gray-50">
+                            <div class="text-xs text-gray-500 uppercase font-bold">Fill Rate</div>
+                            <div class="text-2xl font-bold text-green-600 mt-1" id="modalFillRate">-- %</div>
+                        </div>
+                    </div>
+
+                    <!-- Logs Table -->
+                    <h4 class="text-sm font-bold text-gray-700 mb-3 border-b pb-2">Session Event Log</h4>
+                    <div class="overflow-x-auto border rounded-lg">
+                        <table class="w-full text-sm text-left">
+                            <thead class="bg-gray-100 text-gray-600 uppercase text-xs font-semibold">
+                                <tr>
+                                    <th class="px-4 py-3">Time</th>
+                                    <th class="px-4 py-3">Origin</th>
+                                    <th class="px-4 py-3">Signal Name</th>
+                                    <th class="px-4 py-3">Value</th>
+                                    <th class="px-4 py-3">Description</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-200" id="modalLogsBody">
+                                <!-- JS Injected -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Modal Footer -->
+                <div class="px-6 py-4 border-t border-gray-200 bg-gray-50 flex justify-end gap-3">
+                    <button onclick="closeModal()"
+                        class="px-4 py-2 bg-white border border-gray-300 rounded text-gray-700 hover:bg-gray-50 text-sm font-medium">Close</button>
+                    <button onclick="downloadReport()"
+                        class="px-4 py-2 bg-[#185741] text-white rounded hover:bg-green-900 text-sm font-medium shadow-sm flex items-center gap-2">
+                        <span>📥</span> Download Full Report
+                    </button>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <script>
+        let currentMode = 'flow'; // 'flow' or 'power'
+
+        // --- Data Models ---
+        // Plan starts first, actual follows. No show is in the past.
+        const SESSIONS = {
+            'TR-884': {
+                id: 'TR-884',
+                offtaker: 'virya',
+                startTime: '08:14:02',
+                status: 'SUCCESS',
+                expectedVol: 600,
+                actualVol: 598,
+                logs: [
+                    { t: '08:00:00', src: 'ACS', sig: 'acs_driver_on_site', val: 'TRUE', desc: 'Driver arrived at gate' },
+                    { t: '08:00:15', src: 'ACS', sig: 'acs_gate_is_open', val: 'TRUE', desc: 'Gate opened for trailer' },
+                    { t: '08:01:00', src: 'STEERING', sig: 'dispenser_1_dispensing', val: 'TRUE', desc: 'Slot authorization granted' },
+                    { t: '08:01:05', src: 'STEERING', sig: 'dispenser_1_flow_setpo', val: '120.0 g/s', desc: 'Flow setpoint received' },
+                    { t: '08:02:00', src: 'ACS', sig: 'acs_traffic_light', val: 'GREEN', desc: 'Access to loading bay' },
+                    { t: '08:14:02', src: 'PLANT', sig: 'dispenser_1_rfid_sig_st', val: '-55 dBm', desc: 'RFID Detected' },
+                    { t: '08:14:05', src: 'PLANT', sig: 'dispenser_1_trailer_is', val: 'TRUE', desc: 'Trailer parked correctly' },
+                    { t: '08:14:06', src: 'PLANT', sig: 'dispenser_1_operating_m', val: 'CONNECTED (3)', desc: 'Hose connected' },
+                    { t: '08:15:30', src: 'PLANT', sig: 'dispenser_1_operating_m', val: 'FILLING (6)', desc: 'Filling started' },
+                    { t: '08:55:00', src: 'PLANT', sig: 'dispenser_1_operating_m', val: 'FILL_DONE (8)', desc: 'Process complete' },
+                    { t: '08:57:00', src: 'PLANT', sig: 'dispenser_1_operating_m', val: 'VEH_LEAVING (12)', desc: 'Trailer departure' },
+                    { t: '08:58:00', src: 'PLANT', sig: 'dispenser_1_trailer_is', val: 'FALSE', desc: 'Trailer gone - Bay clear' }
+                ]
+            },
+            'TR-221': {
+                id: 'TR-221',
+                offtaker: 'messer',
+                startTime: '13:00:15',
+                status: 'SUCCESS',
+                expectedVol: 850,
+                actualVol: 852,
+                logs: [
+                    { t: '12:50:00', src: 'ACS', sig: 'acs_driver_on_site', val: 'TRUE', desc: 'Driver arrived at gate' },
+                    { t: '12:50:15', src: 'ACS', sig: 'acs_gate_is_open', val: 'TRUE', desc: 'Gate opened for trailer' },
+                    { t: '12:55:00', src: 'STEERING', sig: 'dispenser_1_dispensing', val: 'TRUE', desc: 'Slot authorization granted' },
+                    { t: '12:55:05', src: 'STEERING', sig: 'dispenser_1_flow_setpo', val: '150.0 g/s', desc: 'Flow setpoint received' },
+                    { t: '12:56:00', src: 'ACS', sig: 'acs_traffic_light', val: 'GREEN', desc: 'Access to loading bay' },
+                    { t: '13:00:15', src: 'PLANT', sig: 'dispenser_1_trailer_is', val: 'TRUE', desc: 'Trailer parked correctly' },
+                    { t: '13:00:20', src: 'PLANT', sig: 'dispenser_1_operating_m', val: 'CONNECTED (3)', desc: 'Hose connected' },
+                    { t: '13:01:00', src: 'PLANT', sig: 'dispenser_1_operating_m', val: 'FILLING (6)', desc: 'Filling started' },
+                    { t: '14:30:00', src: 'PLANT', sig: 'dispenser_1_operating_m', val: 'FILL_DONE (8)', desc: 'Process complete' },
+                    { t: '14:35:00', src: 'PLANT', sig: 'dispenser_1_operating_m', val: 'VEH_LEAVING (12)', desc: 'Trailer departure' },
+                    { t: '14:36:00', src: 'PLANT', sig: 'dispenser_1_trailer_is', val: 'FALSE', desc: 'Trailer gone - Bay clear' }
+                ]
+            },
+            'TR-999 (ESD)': {
+                id: 'TR-999',
+                offtaker: 'virya',
+                startTime: '16:30:45',
+                status: 'FAILURE',
+                expectedVol: 600,
+                actualVol: 320,
+                logs: [
+                    { t: '16:25:00', src: 'ACS', sig: 'acs_driver_on_site', val: 'TRUE', desc: 'Driver arrived at gate' },
+                    { t: '16:25:15', src: 'ACS', sig: 'acs_gate_is_open', val: 'TRUE', desc: 'Gate opened for trailer' },
+                    { t: '16:30:00', src: 'STEERING', sig: 'dispenser_1_dispensing', val: 'TRUE', desc: 'Slot authorization granted' },
+                    { t: '16:30:45', src: 'PLANT', sig: 'dispenser_1_trailer_is', val: 'TRUE', desc: 'Trailer parked' },
+                    { t: '16:32:00', src: 'PLANT', sig: 'dispenser_1_operating_m', val: 'FILLING (6)', desc: 'Filling started' },
+                    { t: '17:45:10', src: 'PLANT', sig: 'dispenser_1_sys_in_esd', val: 'TRUE', desc: 'EMERGENCY SHUTDOWN TRIGGERED', isError: true },
+                    { t: '17:50:00', src: 'PLANT', sig: 'dispenser_1_operating_m', val: 'VEH_LEAVING (12)', desc: 'Trailer forced departure' },
+                    { t: '17:51:00', src: 'PLANT', sig: 'dispenser_1_trailer_is', val: 'FALSE', desc: 'Trailer gone - Bay clear' }
+                ]
+            },
+            'MISSING_SLOT': {
+                id: 'NO_SHOW',
+                offtaker: 'messer',
+                startTime: '10:30:00',
+                status: 'NO_SHOW',
+                expectedVol: 600,
+                actualVol: 0,
+                logs: [
+                    { t: '10:00:00', src: 'STEERING', sig: 'dispenser_1_dispensing', val: 'TRUE', desc: 'Slot authorization granted' },
+                    { t: '11:00:00', src: 'STEERING', sig: 'alert_no_show', val: 'TRUE', desc: 'Trailer failed to arrive within window', isError: true }
+                ]
+            }
+        };
+
+        // Colors
+        const VIRYA_COLOR = '#10b981';
+        const MESSER_COLOR = '#3b82f6';
+
+        // --- Logic ---
+
+        function setChartMode(mode) {
+            currentMode = mode;
+            document.getElementById('btn-flow').classList.toggle('active', mode === 'flow');
+            document.getElementById('btn-power').classList.toggle('active', mode === 'power');
+            drawChart();
+        }
+
+        function openModal(sessionId) {
+            const session = SESSIONS[sessionId];
+            if (!session) return;
+
+            document.getElementById('modalTitle').textContent = session.id === 'NO_SHOW' ? 'Missed Slot' : `Trailer: ${session.id}`;
+            document.getElementById('modalSubtitle').textContent = `Session ID: ${session.id} | Offtaker: ${session.offtaker.toUpperCase()} | Status: ${session.status}`;
+
+            // KPIs
+            document.getElementById('modalExpVol').textContent = session.expectedVol + ' kg';
+            document.getElementById('modalActVol').textContent = session.actualVol + ' kg';
+
+            // Status Color Logic
+            const fillRateEl = document.getElementById('modalFillRate');
+            let rate = session.expectedVol > 0 ? Math.round((session.actualVol / session.expectedVol) * 100) : 0;
+            fillRateEl.textContent = rate + '%';
+
+            if (session.status === 'FAILURE' || session.status === 'NO_SHOW') {
+                fillRateEl.className = 'text-2xl font-bold text-red-600 mt-1';
+                document.getElementById('modalActVol').className = 'text-2xl font-bold text-red-600 mt-1';
+            } else {
+                fillRateEl.className = 'text-2xl font-bold text-green-600 mt-1';
+                document.getElementById('modalActVol').className = 'text-2xl font-bold text-blue-600 mt-1';
+            }
+
+            // Logs
+            const tbody = document.getElementById('modalLogsBody');
+            let html = '';
+            session.logs.forEach(log => {
+                let rowClass = 'hover:bg-gray-50';
+                if (log.isError) rowClass = 'bg-red-50 border-l-4 border-red-500';
+                if (log.highlight) rowClass = 'bg-blue-50 border-l-4 border-blue-500';
+
+                html += `
+                    <tr class="${rowClass}">
+                        <td class="px-4 py-3 font-mono text-gray-600">${log.t}</td>
+                        <td class="px-4 py-3"><span class="px-2 py-1 rounded ${log.src === 'STEERING' ? 'bg-purple-100 text-purple-800' : 'bg-gray-200 text-gray-800'} text-xs font-bold">${log.src}</span></td>
+                        <td class="px-4 py-3 font-mono text-xs"><span class="signal-badge">${log.sig}</span></td>
+                        <td class="px-4 py-3 font-bold text-gray-700">${log.val}</td>
+                        <td class="px-4 py-3 text-gray-600">${log.desc}</td>
+                    </tr>
+                `;
+            });
+            tbody.innerHTML = html;
+
+            document.getElementById('detailModal').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('detailModal').classList.add('hidden');
+        }
+
+        function downloadReport() {
+            alert("Generating PDF report including volume curves and event logs...");
+        }
+
+        // --- Canvas Logic ---
+
+        let clickRegions = [];
+
+        function drawChart() {
+            const canvas = document.getElementById('combinedChart');
+            const ctx = canvas.getContext('2d');
+
+            const dpr = window.devicePixelRatio || 1;
+            const rect = canvas.getBoundingClientRect();
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+            ctx.scale(dpr, dpr);
+
+            const w = rect.width;
+            const h = rect.height;
+
+            clickRegions = [];
+
+            // Layout
+            const padding = { top: 30, right: 30, bottom: 20, left: 60 };
+            const timelineHeight = 50;
+            const gap = 30;
+            const graphHeight = h - padding.top - padding.bottom - timelineHeight - gap;
+            const graphTop = padding.top;
+            const timelineTop = graphTop + graphHeight + gap;
+
+            // --- DATA ---
+            // Plan Events (Booking Slots)
+            const planEvents = [
+                { s: 8.0, e: 9.5, off: 'virya', val: 120, id: 'TR-884' },   // 8:00 - 9:30
+                { s: 10.5, e: 12.0, off: 'messer', val: 120, id: 'MISSING_SLOT' }, // PAST No Show
+                { s: 13.0, e: 14.8, off: 'messer', val: 150, id: 'TR-221' }, // 13:00 - 14:48
+                { s: 16.5, e: 18.5, off: 'virya', val: 120, id: 'TR-999 (ESD)' },
+                { s: 20.0, e: 22.0, off: 'messer', val: 150, id: 'FUTURE_SLOT' } // Future, only planned
+            ];
+
+            // Actual Blocks (Presence) - Latency is crucial here. 
+            // Actual start must be > Plan start.
+            const actualBlocks = [
+                { s: 8.2, e: 9.1, off: 'virya', label: 'TR-884', id: 'TR-884' }, // Plan 8.0 -> Act 8.2 (Latency OK)
+                { s: 10.5, e: 12.0, off: 'messer', label: 'NO SHOW', id: 'MISSING_SLOT', missing: true }, // Ghost block
+                { s: 13.1, e: 14.5, off: 'messer', label: 'TR-221', id: 'TR-221' }, // Plan 13.0 -> Act 13.1 (Latency OK)
+                { s: 16.6, e: 17.75, off: 'virya', label: 'TR-999 (ESD)', error: true, id: 'TR-999 (ESD)' }, // Plan 16.5 -> Act 16.6 (Latency OK)
+                // NO BLOCK for future
+            ];
+
+            const yMax = currentMode === 'flow' ? 200 : 150;
+            const yLabel = currentMode === 'flow' ? 'Flow (g/s)' : 'Power (MW)';
+            const scaleFactor = currentMode === 'flow' ? 1 : 0.02;
+
+            // Generate Curve Points for Plan (With 15 min buffer logic)
+            // 15 mins = 0.25 hours
+            function generatePlanCurve(start, end, targetVal) {
+                const points = [];
+                const buffer = 0.25;
+                const rampDuration = 0.1; // 6 mins ramp inside the window
+
+                // Flow window is [start+buffer, end-buffer]
+                const flowStart = start + buffer;
+                const flowEnd = end - buffer;
+
+                const step = 0.05;
+
+                // We draw from start to end, but value is 0 during buffer
+                for (let t = start; t <= end; t += step) {
+                    let v = 0;
+
+                    if (t < flowStart || t > flowEnd) {
+                        v = 0;
+                    } else if (t < flowStart + rampDuration) {
+                        // Ramp Up
+                        let p = (t - flowStart) / rampDuration;
+                        v = targetVal * p;
+                    } else if (t > flowEnd - rampDuration) {
+                        // Ramp Down
+                        let p = (flowEnd - t) / rampDuration;
+                        v = targetVal * p;
+                    } else {
+                        // Steady
+                        v = targetVal;
+                    }
+                    points.push({ h: t, v: v });
+                }
+                return points;
+            }
+
+            // Generate Actual Data 
+            let actualData = [];
+            function addPoints(start, end, maxVal, isCrash = false) {
+                const step = 0.05; // Finer grain for smoother curves
+                const duration = end - start;
+                for (let t = start; t <= end + 0.1; t += step) { // Draw slightly past end to ensure 0
+                    let v = 0;
+                    if (t >= start && t <= end) {
+                        v = maxVal;
+                        // Ramp Up (Phisicality)
+                        if (t < start + 0.2) v = maxVal * ((t - start) / 0.2);
+                        // Ramp Down (Curve finishing)
+                        if (!isCrash && t > end - 0.2) v = maxVal * ((end - t) / 0.2);
+                        // Add micro-noise
+                        v += (Math.random() - 0.5) * 1.5;
+                    } else if (t > end) {
+                        v = 0; // Absolute zero after trailer gone
+                    }
+
+                    if (isCrash && t > 17.75) v = 0;
+                    actualData.push({ h: t, v: Math.max(0, v) });
+                }
+            }
+
+            // Generate data based on actual blocks (Latency is visualised by start times)
+            addPoints(8.2, 9.1, 120);
+            addPoints(13.1, 14.5, 150);
+            addPoints(16.6, 18.0, 110, true);
+
+            // Scale Data
+            const displayActual = actualData.map(p => ({ h: p.h, v: p.v * scaleFactor }));
+
+            // --- TOTAL POWER LOGIC ---
+            function drawTotalPowerChart() {
+                const tCanvas = document.getElementById('totalPowerChart');
+                const tCtx = tCanvas.getContext('2d');
+                const dpr = window.devicePixelRatio || 1;
+                const rect = tCanvas.getBoundingClientRect();
+                tCanvas.width = rect.width * dpr;
+                tCanvas.height = rect.height * dpr;
+                tCtx.scale(dpr, dpr);
+                const w = rect.width;
+                const h = rect.height;
+
+                const padding = { top: 20, right: 30, bottom: 20, left: 60 };
+                const graphHeight = h - padding.top - padding.bottom;
+                const graphTop = padding.top;
+                const xStep = (w - padding.left - padding.right) / 24;
+
+                const plantMaxMW = 25.0;
+                const gasInjectionMW = 4.5; // Constant base or dummy variable
+
+                // 1. Calculate Aggregated Data
+                const aggregatedData = [];
+                for (let hour = 0; hour <= 24; hour += 0.1) {
+                    let totalGS = 0;
+                    // Sum from all potential actual points
+                    actualData.forEach(pt => {
+                        if (Math.abs(pt.h - hour) < 0.05) totalGS += pt.v;
+                    });
+
+                    // Simulating other bays for a more interesting total graph
+                    if (hour > 7 && hour < 10) totalGS += 100;
+                    if (hour > 14 && hour < 19) totalGS += 150;
+
+                    let bayPowerMW = totalGS * 0.02; // g/s to MW conversion
+                    let finalPower = Math.min(plantMaxMW, bayPowerMW + gasInjectionMW);
+                    aggregatedData.push({ h: hour, v: finalPower });
+                }
+
+                // Update Live Value
+                const nowTotal = aggregatedData.find(p => Math.abs(p.h - 18.0) < 0.05);
+                if (nowTotal) document.getElementById('liveTotalPower').textContent = nowTotal.v.toFixed(2) + ' MW';
+
+                // 2. Clear & Grid
+                tCtx.clearRect(0, 0, w, h);
+                tCtx.fillStyle = "#9ca3af";
+                tCtx.font = "10px sans-serif";
+                tCtx.textAlign = "center";
+                [0, 4, 8, 12, 16, 20, 24].forEach(hr => {
+                    const x = padding.left + (hr * xStep);
+                    tCtx.fillText(`${hr.toString().padStart(2, '0')}:00`, x, h - 5);
+                });
+
+                // Y-Axis
+                tCtx.textAlign = "right";
+                for (let i = 0; i <= 5; i++) {
+                    const y = (graphTop + graphHeight) - (i / 5 * graphHeight);
+                    const val = (plantMaxMW * (i / 5)).toFixed(1);
+                    tCtx.fillText(val, padding.left - 5, y + 3);
+                    tCtx.beginPath();
+                    tCtx.moveTo(padding.left, y);
+                    tCtx.lineTo(w - padding.right, y);
+                    tCtx.strokeStyle = "#f3f4f6";
+                    tCtx.stroke();
+                }
+
+                // 3. Draw Area Graph
+                tCtx.beginPath();
+                tCtx.moveTo(padding.left, graphTop + graphHeight);
+                aggregatedData.forEach((pt, i) => {
+                    const x = padding.left + (pt.h * xStep);
+                    const y = (graphTop + graphHeight) - (pt.v / plantMaxMW * graphHeight);
+                    tCtx.lineTo(x, y);
+                });
+                tCtx.lineTo(padding.left + (24 * xStep), graphTop + graphHeight);
+                tCtx.closePath();
+
+                const gradient = tCtx.createLinearGradient(0, graphTop, 0, graphTop + graphHeight);
+                gradient.addColorStop(0, '#185741');
+                gradient.addColorStop(1, '#10b98133');
+                tCtx.fillStyle = gradient;
+                tCtx.fill();
+
+                tCtx.strokeStyle = '#185741';
+                tCtx.lineWidth = 2;
+                tCtx.stroke();
+
+                // 4. NOW Line
+                const nowX = padding.left + (18.0 * xStep);
+                tCtx.setLineDash([4, 4]);
+                tCtx.strokeStyle = "#dc2626";
+                tCtx.beginPath();
+                tCtx.moveTo(nowX, graphTop);
+                tCtx.lineTo(nowX, graphTop + graphHeight);
+                tCtx.stroke();
+                tCtx.setLineDash([]);
+            }
+
+            // --- DRAWING ---
+            ctx.clearRect(0, 0, w, h);
+
+            // 1. Grid & Time Axis
+            const hours = [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24];
+            const xStep = (w - padding.left - padding.right) / 24;
+
+            ctx.font = "10px sans-serif";
+            ctx.textAlign = "center";
+            ctx.fillStyle = "#9ca3af";
+
+            hours.forEach(hour => {
+                const x = padding.left + (hour * xStep);
+                ctx.beginPath();
+                ctx.moveTo(x, graphTop);
+                ctx.lineTo(x, h - padding.bottom);
+                ctx.strokeStyle = (hour === 0 || hour === 24) ? "transparent" : "#f3f4f6";
+                ctx.stroke();
+                ctx.fillText(`${hour.toString().padStart(2, '0')}:00`, x, timelineTop - 8);
+            });
+
+            // Y-Axis
+            ctx.textAlign = "right";
+            ctx.fillStyle = "#374151";
+            for (let i = 0; i <= 4; i++) {
+                const y = (graphTop + graphHeight) - (i / 4 * graphHeight);
+                const val = (yMax * scaleFactor * (i / 4)).toFixed(1);
+                ctx.fillText(val, padding.left - 5, y + 3);
+                ctx.beginPath();
+                ctx.moveTo(padding.left, y);
+                ctx.lineTo(w - padding.right, y);
+                ctx.strokeStyle = "#e5e7eb";
+                ctx.stroke();
+            }
+
+            ctx.save();
+            ctx.translate(15, graphTop + graphHeight / 2);
+            ctx.rotate(-Math.PI / 2);
+            ctx.textAlign = "center";
+            ctx.font = "bold 12px sans-serif";
+            ctx.fillText(yLabel, 0, 0);
+            ctx.restore();
+
+            // 2. Draw Graphs
+
+            // Plan (Curves)
+            planEvents.forEach(p => {
+                // Don't draw curves for missing slots if you don't want to emphasize them on the graph, 
+                // but usually steering plan remains. We draw it.
+                const curvePoints = generatePlanCurve(p.s, p.e, p.val * scaleFactor);
+                ctx.beginPath();
+
+                let first = true;
+                curvePoints.forEach(pt => {
+                    const x = padding.left + (pt.h * xStep);
+                    const valRatio = pt.v / (yMax * scaleFactor);
+                    const y = (graphTop + graphHeight) - (valRatio * graphHeight);
+                    if (first) { ctx.moveTo(x, y); first = false; }
+                    else { ctx.lineTo(x, y); }
+                });
+
+                ctx.strokeStyle = p.off === 'virya' ? VIRYA_COLOR : MESSER_COLOR;
+                ctx.lineWidth = 2;
+                ctx.setLineDash([6, 4]); // Clear dashed line
+                ctx.stroke();
+                ctx.setLineDash([]);
+            });
+
+            // Actual (Solid)
+            ctx.beginPath();
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = "#374151";
+            let first = true;
+            displayActual.forEach(pt => {
+                const x = padding.left + (pt.h * xStep);
+                const valRatio = pt.v / (yMax * scaleFactor);
+                const y = (graphTop + graphHeight) - (valRatio * graphHeight);
+                if (first) { ctx.moveTo(x, y); first = false; }
+                else { ctx.lineTo(x, y); }
+            });
+            ctx.stroke();
+
+            // 3. Consolidated Timeline
+            const rowHeight = 40;
+            const halfHeight = rowHeight / 2;
+
+            // Plan Rects (Background)
+            planEvents.forEach(e => {
+                const x = padding.left + (e.s * xStep);
+                const width = (e.e - e.s) * xStep;
+                const color = e.off === 'virya' ? VIRYA_COLOR : MESSER_COLOR;
+                ctx.fillStyle = color + '22'; // Light background
+                ctx.fillRect(x, timelineTop + halfHeight, width, halfHeight);
+            });
+
+            // Actual Interactive Blocks
+            actualBlocks.forEach(e => {
+                const x = padding.left + (e.s * xStep);
+                const width = (e.e - e.s) * xStep;
+                const color = e.off === 'virya' ? VIRYA_COLOR : MESSER_COLOR;
+
+                // Save region for click detection
+                clickRegions.push({
+                    x: x, y: timelineTop, w: width, h: halfHeight, id: e.id, label: e.label
+                });
+
+                if (e.missing) {
+                    // Ghost Block for Missing
+                    ctx.save();
+                    ctx.strokeStyle = '#ef4444';
+                    ctx.lineWidth = 2;
+                    ctx.setLineDash([4, 4]);
+                    ctx.strokeRect(x, timelineTop, width, halfHeight);
+                    ctx.restore();
+
+                    ctx.fillStyle = '#ef4444';
+                    ctx.textAlign = "center";
+                    ctx.font = "bold 9px sans-serif";
+                    ctx.fillText("NO SHOW", x + width / 2, timelineTop + halfHeight / 2 + 3);
+                } else {
+                    // Standard Block
+                    ctx.fillStyle = color;
+                    ctx.fillRect(x, timelineTop, width, halfHeight);
+
+                    // Label
+                    if (width > 20) {
+                        ctx.fillStyle = "white";
+                        ctx.textAlign = "left";
+                        ctx.font = "bold 9px sans-serif";
+                        ctx.fillText(e.label, x + 2, timelineTop + halfHeight - 4);
+                    }
+
+                    if (e.error) {
+                        ctx.strokeStyle = "#ef4444";
+                        ctx.lineWidth = 2;
+                        ctx.strokeRect(x, timelineTop, width, rowHeight);
+                    }
+                }
+            });
+
+            // Bay Label
+            ctx.textAlign = "right";
+            ctx.font = "bold 11px sans-serif";
+            ctx.fillStyle = "#374151";
+            ctx.fillText("Bay 1", padding.left - 10, timelineTop + rowHeight / 2 + 4);
+
+            // NOW Line
+            const nowHour = 18.0;
+            const nowX = padding.left + (nowHour * xStep);
+            ctx.beginPath();
+            ctx.moveTo(nowX, 0);
+            ctx.lineTo(nowX, h);
+            ctx.strokeStyle = "#dc2626";
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // NOW Badge
+            ctx.fillStyle = "#dc2626";
+            ctx.beginPath();
+            ctx.rect(nowX - 20, h - 20, 40, 16);
+            ctx.fill();
+            ctx.fillStyle = "white";
+            ctx.textAlign = "center";
+            ctx.fillText("NOW", nowX, h - 8);
+        }
+
+        // --- Interaction ---
+
+        function setupInteractions() {
+            const canvas = document.getElementById('combinedChart');
+
+            canvas.addEventListener('mousemove', (e) => {
+                const rect = canvas.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+
+                const hit = clickRegions.find(r => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h);
+
+                canvas.style.cursor = hit ? 'pointer' : 'default';
+
+                const tooltip = document.getElementById('chartTooltip');
+                if (hit) {
+                    tooltip.style.left = (x + 10) + 'px';
+                    tooltip.style.top = (y + 10) + 'px';
+                    tooltip.innerHTML = hit.label === 'NO SHOW' ? 'Click for Missing Slot Details' : `Click for ${hit.label} Details`;
+                    tooltip.classList.remove('hidden');
+                } else {
+                    tooltip.classList.add('hidden');
+                }
+            });
+
+            canvas.addEventListener('click', (e) => {
+                const rect = canvas.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+
+                const hit = clickRegions.find(r => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h);
+
+                if (hit) {
+                    openModal(hit.id);
+                }
+            });
+        }
+
+        window.onload = function () {
+            setChartMode('flow');
+            setupInteractions();
+            drawTotalPowerChart();
+        };
+
+        window.onresize = drawChart;
+
+    </script>
+</body>
+
+</html>

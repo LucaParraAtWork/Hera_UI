@@ -1,0 +1,1776 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HERA | Plant Supervision + Injection</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <!-- Load Chart.js & Plugins -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.0.0"></script>
+    <!-- Load Data -->
+    <script src="js/monitoring_data.js"></script>
+
+    <style>
+        /* --- Design Reset --- */
+        :root {
+            --bg: #f8fafc;
+            --text: #334155;
+            --head: #1e293b;
+            --green: #10b981;
+            --gl: #d1fae5;
+            --gd: #047857;
+            --blue: #3b82f6;
+            --bl: #dbeafe;
+            --bd: #1e40af;
+            --amber: #f59e0b;
+            --al: #fef3c7;
+            --ad: #b45309;
+            --red: #ef4444;
+            --card-bg: #ffffff;
+            --border: #e2e8f0;
+        }
+
+        html,
+        body {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            font-family: 'Inter', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            overflow: hidden;
+        }
+
+        /* --- Layout --- */
+        .layout {
+            display: flex;
+            height: 100vh;
+        }
+
+        .sidebar {
+            width: 64px;
+            background: #0f172a;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding-top: 20px;
+            gap: 24px;
+            z-index: 20;
+            flex-shrink: 0;
+            box-shadow: 4px 0 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .sb-icon {
+            font-size: 1.25rem;
+            color: #64748b;
+            cursor: pointer;
+            padding: 12px;
+            border-radius: 12px;
+            transition: 0.2s;
+        }
+
+        .sb-icon:hover,
+        .sb-icon.active {
+            color: #fff;
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+        }
+
+        .header {
+            height: 60px;
+            background: #fff;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 24px;
+            flex-shrink: 0;
+        }
+
+        .h-title {
+            font-weight: 700;
+            color: var(--head);
+            font-size: 1.15rem;
+        }
+
+        .h-sub {
+            font-size: 0.8rem;
+            color: #64748b;
+            font-weight: 500;
+        }
+
+        .content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        /* Scrollbar */
+        .content::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .content::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+
+        /* --- Cards --- */
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .card-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .card-title {
+            font-weight: 700;
+            font-size: 1rem;
+            color: var(--head);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .card-sub {
+            font-size: 0.75rem;
+            color: #64748b;
+            font-weight: 500;
+            margin-left: 2px;
+        }
+
+        /* --- Chart Canvas Wrapper --- */
+        .chart-wrap {
+            position: relative;
+            width: 100%;
+            min-height: 250px;
+            flex: 1;
+        }
+
+        /* --- Toggle Switches (Custom) --- */
+        .toggles {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .tg-btn {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            cursor: pointer;
+            border: 1px solid transparent;
+            transition: 0.15s;
+            background: #f1f5f9;
+            color: #64748b;
+        }
+
+        .tg-btn.active.v {
+            background: #d1fae5;
+            color: #065f46;
+            border-color: #6ee7b7;
+        }
+
+        .tg-btn.active.m {
+            background: #dbeafe;
+            color: #1e40af;
+            border-color: #93c5fd;
+        }
+
+        .tg-btn:hover {
+            opacity: 0.9;
+            transform: translateY(-1px);
+        }
+
+        /* --- Modal --- */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.45);
+            backdrop-filter: blur(3px);
+            z-index: 100;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-box {
+            background: #fff;
+            border-radius: 14px;
+            width: 760px;
+            max-width: calc(100vw - 32px);
+            max-height: 88vh;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25);
+            overflow: hidden;
+        }
+
+        .modal-header {
+            padding: 18px 20px 14px;
+            border-bottom: 1px solid #e2e8f0;
+            flex-shrink: 0;
+        }
+
+        .modal-header-row {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .modal-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: #0f172a;
+        }
+
+        .modal-sub {
+            font-size: 0.78rem;
+            color: #64748b;
+            margin-top: 3px;
+        }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-size: 0.7rem;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .badge-success {
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .badge-progress {
+            background: #dbeafe;
+            color: #1e40af;
+        }
+
+        .badge-failure {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .badge-noshow {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .badge-future {
+            background: #f1f5f9;
+            color: #64748b;
+        }
+
+        .progress-bar-wrap {
+            margin-top: 10px;
+            height: 5px;
+            background: #e2e8f0;
+            border-radius: 99px;
+            overflow: hidden;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            border-radius: 99px;
+            background: linear-gradient(90deg, #3b82f6, #0ea5e9);
+            transition: width 0.3s;
+        }
+
+        .modal-body {
+            flex: 1;
+            overflow-y: auto;
+            padding: 0;
+        }
+
+        /* Signal table */
+        .sig-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            font-size: 0.8rem;
+        }
+
+        .sig-table thead th {
+            padding: 10px 14px;
+            text-align: left;
+            font-size: 0.7rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: .05em;
+            color: #64748b;
+            background: #f8fafc;
+            border-bottom: 2px solid #e2e8f0;
+            position: sticky;
+            top: 0;
+            z-index: 5;
+        }
+
+        .sig-table tbody tr {
+            transition: background 0.15s;
+        }
+
+        .sig-table tbody td {
+            padding: 10px 14px;
+            border-bottom: 1px solid #f1f5f9;
+            vertical-align: middle;
+            color: #334155;
+            line-height: 1.4;
+        }
+
+        .sig-table tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        .sig-table tbody tr:hover {
+            background: #f8fafc;
+        }
+
+        .sig-table tbody tr.row-error {
+            background: #fef2f2;
+        }
+
+        .sig-table tbody tr.row-await {
+            background: #fafafa;
+            color: #94a3b8;
+            font-style: italic;
+        }
+
+        /* Wrap text helper to prevent horizontal scroll */
+        .text-wrap {
+            white-space: normal;
+            word-break: break-word;
+        }
+
+        .text-nowrap {
+            white-space: nowrap;
+        }
+
+        /* Source badges */
+        .src-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 3px 8px;
+            border-radius: 6px;
+            font-size: 0.65rem;
+            font-weight: 700;
+            font-family: 'Inter', sans-serif;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .src-acs {
+            background: #e0f2fe;
+            color: #0369a1;
+            border: 1px solid #bae6fd;
+        }
+
+        .src-steering {
+            background: #f3e8ff;
+            color: #7e22ce;
+            border: 1px solid #e9d5ff;
+        }
+
+        .src-plant {
+            background: #dcfce7;
+            color: #15803d;
+            border: 1px solid #bbf7d0;
+        }
+
+        .src-alert {
+            background: #fee2e2;
+            color: #b91c1c;
+            border: 1px solid #fecaca;
+        }
+
+        /* Event Pill */
+        .event-pill {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 12px;
+            background: #f1f5f9;
+            color: #475569;
+            font-weight: 600;
+            font-size: 0.75rem;
+        }
+
+        .event-error {
+            background: #fee2e2;
+            color: #b91c1c;
+        }
+
+        /* Step number circle */
+        .step-num {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            font-size: 0.7rem;
+            font-weight: 700;
+            background: #f1f5f9;
+            color: #64748b;
+            flex-shrink: 0;
+            border: 1px solid #e2e8f0;
+        }
+
+        .step-num.done {
+            background: #dcfce7;
+            color: #15803d;
+            border-color: #bbf7d0;
+        }
+
+        .step-num.error {
+            background: #fee2e2;
+            color: #b91c1c;
+            border-color: #fecaca;
+        }
+
+        .step-num.await {
+            background: #f1f5f9;
+            color: #cbd5e1;
+        }
+
+        /* Empty state */
+        .sig-empty {
+            padding: 48px 24px;
+            text-align: center;
+            color: #94a3b8;
+        }
+
+        .sig-empty .icon {
+            font-size: 2.5rem;
+            margin-bottom: 12px;
+        }
+
+        .sig-empty .label {
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: #64748b;
+        }
+
+        .sig-empty .hint {
+            font-size: 0.78rem;
+            margin-top: 4px;
+        }
+
+        /* --- Timeline (DOM-based Gantt) --- */
+        .timelineContainer {
+            background: #fff;
+            border-radius: 6px;
+            display: flex;
+            flex-direction: column;
+            width: 100%;
+            height: 100%;
+        }
+
+        .timelineHeader {
+            padding: 8px 0;
+            border-bottom: 1px solid #e2e8f0;
+            background: #f8fafc;
+            display: flex;
+            align-items: center;
+            flex-shrink: 0;
+            font-size: 0.7rem;
+            color: #64748b;
+            font-weight: 600;
+            border-radius: 6px 6px 0 0;
+        }
+
+        .timeAxis {
+            flex: 1;
+            position: relative;
+            height: 16px;
+            margin-left: 0;
+        }
+
+        .hourTick {
+            position: absolute;
+            top: 0;
+            height: 100%;
+            border-left: 1px solid #cbd5e1;
+            display: flex;
+            align-items: flex-end;
+            padding-bottom: 2px;
+        }
+
+        .hourTick span {
+            transform: translateX(-50%);
+            margin-left: 1px;
+            font-size: 0.65rem;
+            margin-bottom: -16px;
+        }
+
+        .timelineBody {
+            overflow-x: auto;
+            overflow-y: hidden;
+            flex: 1;
+            position: relative;
+        }
+
+        .timelineContent {
+            position: relative;
+            width: 100%;
+            height: 100%;
+        }
+
+        .bayLane {
+            border-bottom: 1px dashed #e2e8f0;
+            position: relative;
+            height: 54px;
+            display: flex;
+            align-items: center;
+        }
+
+        .bayLane:last-child {
+            border-bottom: none;
+        }
+
+        .bayLabel {
+            width: 66px;
+            padding: 0 10px;
+            font-weight: 700;
+            font-size: 0.75rem;
+            color: #475569;
+            background: #f8fafc;
+            border-right: 1px solid #e2e8f0;
+            flex-shrink: 0;
+            position: sticky;
+            left: 0;
+            z-index: 20;
+            height: 100%;
+            display: flex;
+            align-items: center;
+        }
+
+        .bayContent {
+            flex: 1;
+            position: relative;
+            height: 100%;
+        }
+
+        /* Plan (Background) */
+        .planBlock {
+            position: absolute;
+            height: 42px;
+            top: 6px;
+            border-radius: 4px;
+            border: 1px dashed transparent;
+            background: rgba(241, 245, 249, 0.5);
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        .planBlock.virya {
+            background: rgba(209, 250, 229, 0.45);
+            border-color: rgba(16, 185, 129, 0.5);
+        }
+
+        .planBlock.messer {
+            background: rgba(219, 234, 254, 0.45);
+            border-color: rgba(59, 130, 246, 0.5);
+        }
+
+        /* Actual (Foreground) */
+        .transferBlock {
+            position: absolute;
+            height: 24px;
+            top: 15px;
+            border-radius: 4px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0 4px;
+            font-size: 0.65rem;
+            font-weight: 700;
+            font-family: 'Consolas', monospace;
+            color: #fff;
+            overflow: hidden;
+            transition: transform 0.15s, box-shadow 0.15s;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            z-index: 10;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+            white-space: nowrap;
+            text-overflow: ellipsis;
+        }
+
+        .transferBlock:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+            z-index: 15;
+        }
+
+        .transferBlock.virya {
+            background: #059669;
+        }
+
+        .transferBlock.messer {
+            background: #1d4ed8;
+        }
+
+        .transferBlock.missing {
+            background: #ef4444;
+        }
+
+        .transferBlock.active {
+            box-shadow: 0 0 8px rgba(16, 185, 129, 0.5);
+            animation: pulseActive 2s ease-in-out infinite;
+        }
+
+        @keyframes pulseActive {
+
+            0%,
+            100% {
+                box-shadow: 0 0 8px rgba(16, 185, 129, 0.4);
+            }
+
+            50% {
+                box-shadow: 0 0 14px rgba(16, 185, 129, 0.8);
+            }
+        }
+
+        .nowLine {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background: #ef4444;
+            z-index: 5;
+            pointer-events: none;
+        }
+
+        .nowLine.with-label::before {
+            content: "NOW";
+            position: absolute;
+            top: -14px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #ef4444;
+            color: #fff;
+            padding: 2px 5px;
+            border-radius: 10px;
+            font-size: 0.6rem;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        /* Tooltip */
+        .domTooltip {
+            position: fixed;
+            background: #1e293b;
+            color: #fff;
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            pointer-events: none;
+            z-index: 9999;
+            display: none;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+            line-height: 1.4;
+        }
+
+        .domTooltip.show {
+            display: block;
+        }
+
+        .domTooltip .tt-title {
+            font-weight: 700;
+            margin-bottom: 2px;
+            color: #94a3b8;
+            font-size: 0.65rem;
+            text-transform: uppercase;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="layout">
+        <aside class="sidebar">
+            <i class="fa-solid fa-leaf sb-icon" style="color:#10b981"></i>
+            <i class="fa-solid fa-chart-line sb-icon active"></i>
+            <i class="fa-solid fa-truck-ramp-box sb-icon"></i>
+            <i class="fa-solid fa-bolt sb-icon"></i>
+        </aside>
+
+        <main class="main">
+            <header class="header">
+                <div>
+                    <div class="h-title">Plant Overview & Injection</div>
+                    <div class="h-sub">Power Mix (Gas + Bays) & Status · Max Cap 25MW</div>
+                </div>
+                <!-- Status Badge -->
+                <div style="display:flex; gap:12px; align-items:center">
+                    <div style="font-size:0.75rem; color:#64748b; font-weight:600">State:</div>
+                    <div
+                        style="padding:4px 10px; background:#d1fae5; color:#065f46; border-radius:20px; font-size:0.7rem; font-weight:700; display:flex; align-items:center; gap:6px">
+                        <span style="width:6px; height:6px; background:#059669; border-radius:50%"></span> ONLINE
+                    </div>
+                </div>
+            </header>
+
+            <div class="content">
+
+                <!-- 2. Gantt Occupation (Chart.js) - Switched from Canvas for Alignment -->
+                <section class="card" style="min-height:340px">
+                    <div class="card-head">
+                        <div>
+                            <div class="card-title"><i class="fa-solid fa-calendar-week" style="color:#64748b"></i> Bay
+                                Occupation Schedule</div>
+                            <div class="card-sub">Plan (Background Box) vs Actual (Plate Box) · Click for Log</div>
+                        </div>
+                        <div class="toggles">
+                            <button class="tg-btn active v" onclick="toggleOfftaker('virya', this)"><i
+                                    class="fa-solid fa-circle" style="font-size:8px"></i> Virya</button>
+                            <button class="tg-btn active m" onclick="toggleOfftaker('messer', this)"><i
+                                    class="fa-solid fa-circle" style="font-size:8px"></i> Messer</button>
+                        </div>
+                    </div>
+                    <div class="chart-wrap" style="display:flex; flex-direction:column; overflow:hidden;">
+                        <div class="timelineContainer" id="domGantt">
+                            <div class="timelineHeader">
+                                <div style="width:66px;flex-shrink:0;">Bay</div>
+                                <div class="timeAxis" id="ganttTimeAxis"></div>
+                            </div>
+                            <div class="timelineBody">
+                                <div class="timelineContent" id="ganttContent"></div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 1. Total Power Stacked Area (Chart.js) -->
+                <section class="card" style="min-height:360px">
+                    <div class="card-head">
+                        <div>
+                            <div class="card-title">
+                                <i class="fa-solid fa-bolt" style="color:#f59e0b"></i> Total Plant Power Mix
+                            </div>
+                            <div class="card-sub">Actual (Gas + Bays) vs. Planned Total (Dashed)</div>
+                        </div>
+                        <div style="text-align:right">
+                            <div style="font-size:0.7rem; color:#64748b; font-weight:700; text-transform:uppercase">
+                                Current Load</div>
+                            <div id="valTotalMW"
+                                style="font-size:1.5rem; font-weight:800; color:#0f172a; line-height:1">-- MW</div>
+                        </div>
+                    </div>
+                    <div class="chart-wrap">
+                        <canvas id="cPowerMix"></canvas>
+                    </div>
+                </section>
+
+                <!-- 3. Combined Bay Flow Lines (Chart.js) -->
+                <section class="card" style="min-height:360px">
+                    <div class="card-head">
+                        <div>
+                            <div class="card-title"><i class="fa-solid fa-water" style="color:#3b82f6"></i> Loading Bay
+                                Flows</div>
+                            <div class="card-sub">Individual Bay Performance: Dashed=Plan, Solid=Actual · g/s</div>
+                        </div>
+                    </div>
+                    <div class="chart-wrap">
+                        <canvas id="cFlows"></canvas>
+                    </div>
+                </section>
+
+                <div style="height:40px"></div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Signal Log Modal -->
+    <div id="modLog" class="modal-overlay" onclick="if(event.target===this)closeModal()">
+        <div class="modal-box">
+            <!-- Header -->
+            <div class="modal-header">
+                <div class="modal-header-row">
+                    <div>
+                        <div class="modal-title" id="mTit">Signal Log</div>
+                        <div class="modal-sub" id="mSub"></div>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:10px;">
+                        <span id="mBadge" class="status-badge"></span>
+                        <button onclick="closeModal()"
+                            style="color:#94a3b8;background:none;border:none;cursor:pointer;padding:4px;font-size:1.2rem;"><i
+                                class="fa-solid fa-xmark"></i></button>
+                    </div>
+                </div>
+                <!-- Progress bar (ACTIVE only) -->
+                <div id="mProgressWrap" class="progress-bar-wrap" style="display:none;">
+                    <div id="mProgressFill" class="progress-bar-fill" style="width:0%"></div>
+                </div>
+            </div>
+            <!-- Signal table -->
+            <div class="modal-body">
+                <div id="mContent"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- DOM Tooltip for Gantt -->
+    <div class="domTooltip" id="domTooltip"></div>
+
+    <script>
+        // --- Config & Data Init ---
+        const { DEMO_NOW_TIME, HOURS_IN_WINDOW, DAYS, VIRYA_COLOR, MESSER_COLOR, GAS_COLOR } = MonitoringData.CONSTANTS;
+        const DATA = MonitoringData.generate();
+
+        // --- Globals ---
+        let chartPower = null;
+        let chartGantt = null;
+        let chartFlows = null;
+        let ganttFilter = { virya: true, messer: true };
+
+        // --- Plugins & Common Options ---
+        Chart.register(ChartDataLabels); // Register plugin explicitly
+
+        const commonXScale = {
+            type: 'linear', min: 0, max: HOURS_IN_WINDOW,
+            grid: { color: '#f1f5f9' },
+            ticks: { stepSize: 24, callback: (v) => DAYS[Math.floor(v / 24)] || '' }
+        };
+
+        const commonPlugins = {
+            annotation: {
+                annotations: {
+                    line1: {
+                        type: 'line', scaleID: 'x', value: DEMO_NOW_TIME, borderColor: '#ef4444', borderWidth: 2,
+                        label: { content: 'NOW', enabled: true, position: 'start', backgroundColor: '#ef4444', color: 'white', font: { size: 9 } }
+                    }
+                }
+            },
+            datalabels: { display: false }, // Default off
+            legend: { position: 'top', align: 'end', labels: { boxWidth: 12, font: { size: 10 }, usePointStyle: true } }
+        };
+
+        // --- DATA PREP ---
+        // ── Strict Constraints ────────────────────────────────────────────────
+        // 1. Actual gas  = plan_gas × 0.87            → always < plan gas
+        // 2. Actual bay  = 2.3 MW per active bay       → always < 2.5 MW plan
+        // 3. Raw plan    = capped at 23 MW             → 2 MW safety margin vs 25 MW max
+        // 4. TotalEstim  = max(rawPlan, actualSum+1.5) → dashed line always above stacked areas
+        const PLANT_CAP = 25;  // MW — physical plant maximum
+        const PLAN_CAP = 23;  // MW — plan ceiling (must leave visible gap to cap)
+        const EST_MARGIN = 1.5; // MW — minimum gap: estimated always ≥ actual + this
+
+        const BAY_COLORS = {
+            1: { fill: 'rgba(16,185,129,0.75)', border: '#10b981', label: 'Bay 1 (Actual)', planMW: 2.5, actMW: 2.3 },
+            2: { fill: 'rgba(59,130,246,0.75)', border: '#3b82f6', label: 'Bay 2 (Actual)', planMW: 2.5, actMW: 2.3 },
+            3: { fill: 'rgba(139,92,246,0.75)', border: '#8b5cf6', label: 'Bay 3 (Actual)', planMW: 2.5, actMW: 2.3 },
+            4: { fill: 'rgba(244,63,94,0.75)', border: '#f43f5e', label: 'Bay 4 (Actual)', planMW: 2.5, actMW: 2.3 }
+        };
+
+        const pwLabels = [];
+        const pwActGas = [], pwPlnGas = [];
+        const pwActBay = { 1: [], 2: [], 3: [], 4: [] };
+        const pwPlnBay = { 1: [], 2: [], 3: [], 4: [] };
+        const pwTotalPlan = []; // final estimated line — always > actual sum
+        const pwAfrrCapLine = []; // planned total + afrr allocation
+        const pwAfrrActLine = []; // planned total + afrr activation
+
+        for (let t = 0; t <= HOURS_IN_WINDOW; t += 1) {
+            pwLabels.push(t);
+
+            // ── Gas stream ────────────────────────────────────────────────────
+            const closestGas = DATA.gas.plan.reduce((best, p) =>
+                Math.abs(p.h - t) < Math.abs(best.h - t) ? p : best, DATA.gas.plan[0]);
+            const gPln = Math.min(closestGas?.v ?? 12, PLAN_CAP);
+            // Actual = 87 % of plan, deterministic (no random → no accidental spikes)
+            const gAct = t <= DEMO_NOW_TIME ? gPln * 0.87 : null;
+            pwPlnGas.push(gPln);
+            pwActGas.push(gAct);
+
+            // ── Bay streams 1–4 ───────────────────────────────────────────────
+            let rawPlanSum = gPln;
+            let actualSum = gAct ?? 0;
+
+            for (let b = 1; b <= 4; b++) {
+                const bd = DATA.bays[b];
+                const cfg = BAY_COLORS[b];
+
+                const inPlan = bd.planEvents.some(ev => t >= ev.s && t <= ev.e);
+                const inAct = t <= DEMO_NOW_TIME &&
+                    bd.actualBlocks.some(blk => t >= blk.s && t <= blk.e && !blk.missing);
+
+                const bPln = inPlan ? cfg.planMW : 0;
+                const bAct = inAct ? cfg.actMW : (t <= DEMO_NOW_TIME ? 0 : null);
+
+                pwPlnBay[b].push(bPln);
+                pwActBay[b].push(bAct);
+
+                rawPlanSum += bPln;
+                if (bAct !== null) actualSum += bAct;
+            }
+
+            // ── Enforce constraints ───────────────────────────────────────────
+            // Cap raw plan at PLAN_CAP (23 MW)
+            const cappedPlan = Math.min(rawPlanSum, PLAN_CAP);
+            // Estimated must be at least actualSum + EST_MARGIN (and ≤ PLANT_CAP)
+            const totalEst = Math.min(Math.max(cappedPlan, actualSum + EST_MARGIN), PLANT_CAP);
+            pwTotalPlan.push(totalEst);
+
+            // ── aFRR Regulation (summed above totalEst) ───────────────────
+            const afrrCap = DATA.afrr.capacity.find(c => c.t === t)?.v || 0;
+            const afrrAct = DATA.afrr.activation.find(a => a.t === t)?.v || 0;
+
+            pwAfrrCapLine.push(totalEst + afrrCap);
+            pwAfrrActLine.push(t <= DEMO_NOW_TIME ? (totalEst + afrrAct) : null);
+        }
+        // ═══════════════════════════════════════════════════════════════════
+        // SHARED BAY PROFILES
+        // Single source of truth used by BOTH the Power chart and Flow chart.
+        // For each bay, for each hour in the window, we compute:
+        //   - flowPlan[t]   : planned H₂ flow (g/s)   | null if no truck planned
+        //   - flowAct[t]    : actual  H₂ flow (g/s)   | null if future / no truck
+        //   - powerPlan[t]  : planned power (MW)       | null if no truck planned
+        //   - powerAct[t]   : actual  power (MW)       | null if future / no truck
+        //
+        // Profile shape: sigmoid ramp-up → plateau → ramp-down
+        // This makes the curves look like a real filling cycle.
+        // ═══════════════════════════════════════════════════════════════════
+
+        const FLOW_PLAN_PEAK = 120; // g/s — planned peak flow
+        const FLOW_ACT_PEAK = 110; // g/s — actual peak flow (always < plan)
+        const PWR_PLAN_PEAK = 2.5; // MW  — planned power per bay
+        const PWR_ACT_PEAK = 2.3; // MW  — actual power per bay (always < plan)
+        const RAMP_FRAC = 0.15; // fraction of block duration used for ramp-up & ramp-down
+
+        // Sigmoid helper: smooth 0→1 curve
+        const sigmoid = x => 1 / (1 + Math.exp(-12 * (x - 0.5)));
+        // Profile value at normalised position p ∈ [0,1] within a block
+        function blockProfile(p) {
+            const r = RAMP_FRAC;
+            if (p < r) return sigmoid(p / r);          // ramp-up
+            if (p > 1 - r) return sigmoid((1 - p) / r);   // ramp-down
+            return 1;                                        // plateau
+        }
+
+        // BAY_PROFILES[b] = { flowPlan, flowAct, powerPlan, powerAct }
+        const BAY_PROFILES = {};
+
+        [1, 2, 3, 4].forEach(b => {
+            const bd = DATA.bays[b];
+            // Initialize with 0 for planned (continuous line) and null for actual (future-aware)
+            const fp = new Array(HOURS_IN_WINDOW + 1).fill(0);    // flowPlan
+            const fa = new Array(HOURS_IN_WINDOW + 1).fill(null); // flowAct
+            const pp = new Array(HOURS_IN_WINDOW + 1).fill(0);    // powerPlan
+            const pa = new Array(HOURS_IN_WINDOW + 1).fill(null); // powerAct
+
+            // ── Planned profiles (from planEvents) ─────────────────────────
+            bd.planEvents.forEach(ev => {
+                const dur = ev.e - ev.s;
+                if (dur <= 0) return;
+                for (let t = 0; t <= HOURS_IN_WINDOW; t++) {
+                    if (t < ev.s || t > ev.e) continue;
+                    const p = (t - ev.s) / dur;
+                    const prof = blockProfile(Math.max(0, Math.min(1, p)));
+                    fp[t] = FLOW_PLAN_PEAK * prof;
+                    pp[t] = PWR_PLAN_PEAK * prof;
+                }
+            });
+
+            // ── Actual profiles (from actualBlocks, only up to NOW) ────────
+            bd.actualBlocks.forEach(blk => {
+                if (blk.missing) return;
+                const dur = blk.e - blk.s;
+                if (dur <= 0) return;
+                for (let t = 0; t <= HOURS_IN_WINDOW; t++) {
+                    if (t < blk.s || t > blk.e) continue;
+                    if (t > DEMO_NOW_TIME) continue;   // never show future actual
+                    const p = (t - blk.s) / dur;
+                    const prof = blockProfile(Math.max(0, Math.min(1, p)));
+                    fa[t] = FLOW_ACT_PEAK * prof;
+                    pa[t] = PWR_ACT_PEAK * prof;
+                }
+            });
+
+            // ── Constraint: Planned >= Actual (Envelope) ───────────────────
+            // Ensure dashed line is always >= actual fill, with a safety margin
+            for (let t = 0; t <= HOURS_IN_WINDOW; t++) {
+                if (fa[t] !== null && fa[t] > 0) {
+                    fp[t] = Math.max(fp[t], fa[t] * 1.1);   // +10% flow margin
+                    pp[t] = Math.max(pp[t], pa[t] * 1.05);  // +5% power margin
+                }
+            }
+
+            // ── Fill gaps in actual with 0 (past only) ─────────────────────
+            // null = future (don't draw), 0 = present but inactive
+            for (let t = 0; t <= HOURS_IN_WINDOW; t++) {
+                if (t > DEMO_NOW_TIME) { // Only fill gaps up to DEMO_NOW_TIME
+                    fa[t] = null;
+                    pa[t] = null;
+                } else {
+                    if (fa[t] === null) fa[t] = 0;
+                    if (pa[t] === null) pa[t] = 0;
+                }
+            }
+
+            BAY_PROFILES[b] = { flowPlan: fp, flowAct: fa, powerPlan: pp, powerAct: pa };
+        });
+
+        // ── Rewrite pwActBay / pwPlnBay from BAY_PROFILES (replacing flat 2.3/2.5) ──
+        for (let t = 0; t <= HOURS_IN_WINDOW; t++) {
+            let rawPlanSum = pwPlnGas[t] || 0;
+            let actualSum = pwActGas[t] ?? 0;
+            for (let b = 1; b <= 4; b++) {
+                const prof = BAY_PROFILES[b];
+                pwPlnBay[b][t] = prof.powerPlan[t];   // null or MW value
+                pwActBay[b][t] = prof.powerAct[t];     // null or MW value
+                rawPlanSum += prof.powerPlan[t] || 0;
+                actualSum += prof.powerAct[t] || 0;
+            }
+            // Re-enforce: estimated ≥ actual + 1.5 MW, ≤ PLANT_CAP
+            const cappedPlan = Math.min(rawPlanSum, PLAN_CAP);
+            pwTotalPlan[t] = Math.min(Math.max(cappedPlan, actualSum + EST_MARGIN), PLANT_CAP);
+        }
+
+        // --- INIT FUNCTIONS ---
+
+        function initPowerChart() {
+            const ctx = document.getElementById('cPowerMix').getContext('2d');
+
+            // ── KPI Banner ───────────────────────────────────────────────────
+            const nowIdx = Math.min(Math.floor(DEMO_NOW_TIME), pwLabels.length - 1);
+            const actNominal = (pwActGas[nowIdx] || 0) +
+                [1, 2, 3, 4].reduce((s, b) => s + (pwActBay[b][nowIdx] || 0), 0);
+            const afrrActNow = DATA.afrr.activation.find(a => a.t === nowIdx)?.v || 0;
+            const actTotal = actNominal + afrrActNow;
+            const plnNow = pwTotalPlan[nowIdx] || 0;
+
+            document.getElementById('valTotalMW').innerHTML =
+                `<span style="color:#0f172a">${actTotal.toFixed(1)} MW</span>` +
+                ` <span style="font-size:0.8rem; color:#94a3b8; font-weight:400">/ ${plnNow.toFixed(1)} nominal estimated</span>`;
+
+            // ── Build Datasets ───────────────────────────────────────────────
+            // Order bottom → top: Gas, Bay 1, Bay 2, Bay 3, Bay 4
+            // Each is a stacked area for actual. Plan is a single dashed line on top.
+
+            const GAS_FILL = 'rgba(245,158,11,0.72)';
+            const GAS_BORDER = '#f59e0b';
+
+            const datasets = [
+                // ── Actual stacked areas (bottom to top) ─────────────────────
+                {
+                    label: 'Gas → Fluxys (Actual)',
+                    data: pwLabels.map((t, i) => pwActGas[i]),
+                    backgroundColor: GAS_FILL,
+                    borderColor: GAS_BORDER,
+                    borderWidth: 1.5,
+                    fill: 'origin',
+                    pointRadius: 0, tension: 0.3, order: 5
+                },
+                ...[1, 2, 3, 4].map(b => ({
+                    label: BAY_COLORS[b].label,
+                    data: pwLabels.map((t, i) => pwActBay[b][i]),
+                    backgroundColor: BAY_COLORS[b].fill,
+                    borderColor: BAY_COLORS[b].border,
+                    borderWidth: 1,
+                    fill: '-1',           // stack on previous dataset
+                    pointRadius: 0, tension: 0.2, order: 5 - b
+                })),
+                // ── aFRR Activation overlay ──────────────────────────────
+                {
+                    label: 'Total w/ aFRR Activation',
+                    data: pwAfrrActLine,
+                    yAxisID: 'y2',
+                    borderColor: '#4338ca', // Indigo
+                    borderWidth: 2,
+                    backgroundColor: 'rgba(59, 130, 246, 0.25)',
+                    fill: 7, // index of Total Estimated Line
+                    pointRadius: 0, tension: 0.2, order: -1
+                },
+                // ── aFRR Capacity overlay ────────────────────────────────
+                {
+                    label: 'Total w/ aFRR Capacity',
+                    data: pwAfrrCapLine,
+                    yAxisID: 'y2',
+                    borderColor: '#94a3b8',
+                    borderDash: [3, 3],
+                    borderWidth: 1.5,
+                    backgroundColor: 'transparent',
+                    fill: false,
+                    pointRadius: 0, tension: 0.2, order: -2
+                },
+                // ── Total Estimated Line (overlay — NOT stacked) ──────────────
+                // Uses its own axis y2 so it is NOT summed with the stacked areas.
+                {
+                    label: 'Total Estimated (Nominal)',
+                    data: pwTotalPlan,
+                    yAxisID: 'y2',          // ← separate non-stacked axis
+                    borderColor: '#64748b',
+                    borderDash: [7, 4],
+                    borderWidth: 2.5,
+                    backgroundColor: 'transparent',
+                    fill: false,
+                    pointRadius: 0, tension: 0.2, order: 0
+                }
+            ];
+
+            chartPower = new Chart(ctx, {
+                type: 'line',
+                data: { labels: pwLabels, datasets },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    scales: {
+                        x: commonXScale,
+                        y: {
+                            stacked: true,
+                            min: 0,
+                            max: 30,
+                            title: { display: true, text: 'Power (MW)', color: '#64748b', font: { size: 11 } },
+                            grid: { color: '#f1f5f9' },
+                            ticks: { color: '#94a3b8', font: { size: 10 } }
+                        },
+                        // y2: invisible overlay axis — same range, NOT stacked
+                        // Used solely by the Total Estimated line so it draws at its
+                        // absolute value rather than being added to the stacked sum.
+                        y2: {
+                            stacked: false,
+                            min: 0,
+                            max: 30,
+                            display: false,   // hides ticks/grid — purely functional
+                            position: 'left'
+                        }
+                    },
+                    plugins: {
+                        ...commonPlugins,
+                        legend: {
+                            position: 'top', align: 'end',
+                            labels: { boxWidth: 10, font: { size: 10 }, usePointStyle: true },
+                            onClick: function (e, legendItem, legend) {
+                                // Default behavior
+                                Chart.defaults.plugins.legend.onClick.call(this, e, legendItem, legend);
+
+                                const ci = legend.chart;
+                                const dsTotalPlan = ci.data.datasets.findIndex(d => d.label && d.label.includes('Total Estimated'));
+                                const dsAfrrAct = ci.data.datasets.findIndex(d => d.label && d.label.includes('aFRR Activation'));
+                                const dsAfrrCap = ci.data.datasets.findIndex(d => d.label && d.label.includes('aFRR Capacity'));
+
+                                if (dsTotalPlan !== -1 && dsAfrrAct !== -1 && dsAfrrCap !== -1) {
+                                    const totalVisible = ci.isDatasetVisible(dsTotalPlan);
+
+                                    if (!totalVisible) {
+                                        // Total is hidden: map aFRR to sit on zero line
+                                        ci.data.datasets[dsAfrrAct].data = pwAfrrActLine.map((val, i) => val === null ? null : val - (pwTotalPlan[i] || 0));
+                                        ci.data.datasets[dsAfrrCap].data = pwAfrrCapLine.map((val, i) => val === null ? null : val - (pwTotalPlan[i] || 0));
+                                        ci.data.datasets[dsAfrrAct].fill = 'origin'; // Fill to zero
+                                    } else {
+                                        // Total is visible
+                                        ci.data.datasets[dsAfrrAct].data = pwAfrrActLine;
+                                        ci.data.datasets[dsAfrrCap].data = pwAfrrCapLine;
+                                        ci.data.datasets[dsAfrrAct].fill = dsTotalPlan; // Fill to Total Estimated
+                                    }
+                                    ci.update();
+                                }
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                // Show total at bottom of tooltip
+                                footer: (items) => {
+                                    const actual = items
+                                        .filter(i => i.dataset.label.includes('(Actual)'))
+                                        .reduce((s, i) => s + (i.parsed.y || 0), 0);
+
+                                    const idx = items[0].dataIndex;
+                                    const est = pwTotalPlan[idx] || 0;
+                                    const cap = pwAfrrCapLine[idx] || 0;
+                                    const actReg = pwAfrrActLine[idx];
+
+                                    let txt = `Nominal Actual: ${actual.toFixed(1)} MW   Estimated: ${est.toFixed(1)} MW\n`;
+                                    txt += `Total Capacity (incl. aFRR): ${cap.toFixed(1)} MW`;
+                                    if (actReg !== null) {
+                                        txt += `\nTotal Realization (incl. aFRR): ${actReg.toFixed(1)} MW`;
+                                    }
+                                    return txt;
+                                },
+                                label: (c) => {
+                                    const v = c.parsed.y;
+                                    if (v == null || v === 0) return null;
+                                    // Don't repeat the sums in label rows
+                                    if (c.dataset.label.includes('Total w/')) return null;
+                                    return `  ${c.dataset.label}: ${v.toFixed(1)} MW`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function initGanttChart() {
+            const timeAxis = document.getElementById('ganttTimeAxis');
+            const content = document.getElementById('ganttContent');
+            if (!timeAxis || !content) return;
+
+            timeAxis.innerHTML = '';
+            content.innerHTML = '';
+
+            // 1. Build time axis (every 24h as a major tick)
+            for (let h = 0; h <= HOURS_IN_WINDOW; h += 24) {
+                const tick = document.createElement('div');
+                tick.className = 'hourTick';
+                tick.style.left = `${(h / HOURS_IN_WINDOW) * 100}%`;
+                tick.innerHTML = `<span>${DAYS[Math.floor(h / 24)] || ''}</span>`;
+                timeAxis.appendChild(tick);
+            }
+            // Also add 12h minor ticks
+            for (let h = 12; h <= HOURS_IN_WINDOW; h += 24) {
+                const tick = document.createElement('div');
+                tick.className = 'hourTick';
+                tick.style.left = `${(h / HOURS_IN_WINDOW) * 100}%`;
+                if (h !== HOURS_IN_WINDOW) {
+                    tick.style.borderLeft = '1px dashed #cbd5e1';
+                }
+                tick.innerHTML = `<span>12:00</span>`;
+                timeAxis.appendChild(tick);
+            }
+
+            // 2. Build lanes (Reverse to show Bay 1 at top)
+            [1, 2, 3, 4].forEach(b => {
+                const lane = document.createElement('div');
+                lane.className = 'bayLane';
+
+                const label = document.createElement('div');
+                label.className = 'bayLabel';
+                label.textContent = `Bay ${b}`;
+                lane.appendChild(label);
+
+                const bayContent = document.createElement('div');
+                bayContent.className = 'bayContent';
+
+                const bd = DATA.bays[b];
+
+                // Render Background Plans
+                bd.planEvents.forEach(p => {
+                    if (p.off === 'virya' && !ganttFilter.virya) return;
+                    if (p.off === 'messer' && !ganttFilter.messer) return;
+
+                    const left = (p.s / HOURS_IN_WINDOW) * 100;
+                    const width = ((p.e - p.s) / HOURS_IN_WINDOW) * 100;
+
+                    const planBlock = document.createElement('div');
+                    planBlock.className = `planBlock ${p.off}`;
+                    planBlock.style.left = `${left}%`;
+                    planBlock.style.width = `${width}%`;
+                    bayContent.appendChild(planBlock);
+                });
+
+                // Render Foreground Actuals
+                bd.planEvents.forEach(p => {
+                    if (p.off === 'virya' && !ganttFilter.virya) return;
+                    if (p.off === 'messer' && !ganttFilter.messer) return;
+
+                    const a = bd.actualBlocks.find(x => x.id === p.id);
+                    if (a && !a.missing) {
+                        const left = (a.s / HOURS_IN_WINDOW) * 100;
+                        const width = ((a.e - a.s) / HOURS_IN_WINDOW) * 100;
+
+                        const actBlock = document.createElement('div');
+                        const statusClass = a.isActive ? 'active' : 'done';
+                        actBlock.className = `transferBlock ${p.off} ${statusClass}`;
+                        actBlock.style.left = `${left}%`;
+                        actBlock.style.width = `${width}%`;
+                        actBlock.textContent = a.plate || 'UNK';
+                        actBlock.title = a.plate || 'UNK'; // fallback for overflowing text
+
+                        // Events
+                        actBlock.addEventListener('mouseenter', (e) => {
+                            const tt = document.getElementById('domTooltip');
+                            const times = `${a.s.toFixed(1)}h – ${a.e.toFixed(1)}h`;
+                            tt.innerHTML = `
+                                <div class="tt-title">Actual Realisation</div>
+                                <div>Bay ${b} • ${p.off.toUpperCase()}</div>
+                                <div style="font-family:monospace; margin:4px 0; font-size: 0.85rem;">${actBlock.textContent}</div>
+                                <div style="color:#cbd5e1">${times}</div>
+                            `;
+                            tt.classList.add('show');
+
+                            let leftPos = e.clientX + 15;
+                            let topPos = e.clientY + 15;
+                            if (leftPos + 180 > window.innerWidth) leftPos -= 200;
+                            if (topPos + 80 > window.innerHeight) topPos -= 100;
+
+                            tt.style.left = `${leftPos}px`;
+                            tt.style.top = `${topPos}px`;
+                        });
+                        actBlock.addEventListener('mousemove', (e) => {
+                            const tt = document.getElementById('domTooltip');
+                            let leftPos = e.clientX + 15;
+                            let topPos = e.clientY + 15;
+                            if (leftPos + 180 > window.innerWidth) leftPos -= 200;
+                            if (topPos + 80 > window.innerHeight) topPos -= 100;
+                            tt.style.left = `${leftPos}px`;
+                            tt.style.top = `${topPos}px`;
+                        });
+                        actBlock.addEventListener('mouseleave', () => {
+                            document.getElementById('domTooltip').classList.remove('show');
+                        });
+                        actBlock.addEventListener('click', () => {
+                            document.getElementById('domTooltip').classList.remove('show');
+                            openModal(p.id);
+                        });
+
+                        bayContent.appendChild(actBlock);
+                    } else if (a && a.missing) {
+                        // Render missing slot as a red bar
+                        const left = (a.s / HOURS_IN_WINDOW) * 100;
+                        const width = ((a.e - a.s) / HOURS_IN_WINDOW) * 100;
+                        const missBlock = document.createElement('div');
+                        missBlock.className = `transferBlock missing`;
+                        missBlock.style.left = `${left}%`;
+                        missBlock.style.width = `${width}%`;
+                        missBlock.textContent = 'NO SHOW';
+
+                        missBlock.addEventListener('mouseenter', (e) => {
+                            const tt = document.getElementById('domTooltip');
+                            const times = `${p.s.toFixed(1)}h – ${p.e.toFixed(1)}h`;
+                            tt.innerHTML = `
+                                <div class="tt-title" style="color:#fca5a5">No Truck Arrived</div>
+                                <div>Bay ${b} • ${p.off.toUpperCase()}</div>
+                                <div>Expected: ${times}</div>
+                            `;
+                            tt.classList.add('show');
+                            tt.style.left = `${e.clientX + 15}px`;
+                            tt.style.top = `${e.clientY + 15}px`;
+                        });
+                        missBlock.addEventListener('mouseleave', () => {
+                            document.getElementById('domTooltip').classList.remove('show');
+                        });
+                        missBlock.addEventListener('click', () => {
+                            document.getElementById('domTooltip').classList.remove('show');
+                            openModal(p.id);
+                        });
+                        bayContent.appendChild(missBlock);
+                    } else {
+                        // Plan without actual (Future)
+                        const left = (p.s / HOURS_IN_WINDOW) * 100;
+                        const width = ((p.e - p.s) / HOURS_IN_WINDOW) * 100;
+                        const futBlock = document.createElement('div');
+                        futBlock.style.position = 'absolute';
+                        futBlock.style.left = `${left}%`;
+                        futBlock.style.width = `${width}%`;
+                        futBlock.style.height = '42px';
+                        futBlock.style.top = '6px';
+                        futBlock.style.cursor = 'pointer';
+                        futBlock.style.zIndex = '5';
+                        futBlock.addEventListener('click', () => {
+                            document.getElementById('domTooltip').classList.remove('show');
+                            openModal(p.id);
+                        });
+                        futBlock.addEventListener('mouseenter', (e) => {
+                            const tt = document.getElementById('domTooltip');
+                            const times = `${p.s.toFixed(1)}h – ${p.e.toFixed(1)}h`;
+                            tt.innerHTML = `
+                                <div class="tt-title">Planned Slot</div>
+                                <div>Bay ${b} • ${p.off.toUpperCase()}</div>
+                                <div>${times}</div>
+                            `;
+                            tt.classList.add('show');
+                            tt.style.left = `${e.clientX + 15}px`;
+                            tt.style.top = `${e.clientY + 15}px`;
+                        });
+                        futBlock.addEventListener('mouseleave', () => {
+                            document.getElementById('domTooltip').classList.remove('show');
+                        });
+                        bayContent.appendChild(futBlock);
+                    }
+                });
+
+                // Add NOW line to each bayContent
+                if (DEMO_NOW_TIME >= 0 && DEMO_NOW_TIME <= HOURS_IN_WINDOW) {
+                    const nowLine = document.createElement('div');
+                    nowLine.className = 'nowLine';
+                    nowLine.style.left = `${(DEMO_NOW_TIME / HOURS_IN_WINDOW) * 100}%`;
+                    // Only first bay gets the "NOW" text bubble
+                    if (b === 1) {
+                        nowLine.classList.add('with-label');
+                    } else {
+                        nowLine.style.zIndex = '4'; // behind the text bubble if it overlapped
+                    }
+                    bayContent.appendChild(nowLine);
+                }
+
+                lane.appendChild(bayContent);
+                content.appendChild(lane);
+            });
+        }
+
+        function initFlowChart() {
+            const ctx = document.getElementById('cFlows').getContext('2d');
+            const dsets = [];
+            // Same x-labels as the power chart (shared time axis)
+            const labels = pwLabels;
+
+            const colors = {
+                1: { solid: '#10b981', alpha: 'rgba(16,185,129,0.15)' },
+                2: { solid: '#3b82f6', alpha: 'rgba(59,130,246,0.15)' },
+                3: { solid: '#8b5cf6', alpha: 'rgba(139,92,246,0.15)' },
+                4: { solid: '#f43f5e', alpha: 'rgba(244,63,94,0.15)' }
+            };
+
+            // Read directly from the shared BAY_PROFILES — no re-computation, no Math.random()
+            [1, 2, 3, 4].forEach(b => {
+                const prof = BAY_PROFILES[b];
+                const c = colors[b];
+
+                // Actual flow — solid coloured line with light fill (null = future = gap in line)
+                dsets.push({
+                    label: `Bay ${b} — Actual`,
+                    data: prof.flowAct,
+                    borderColor: c.solid,
+                    backgroundColor: c.alpha,
+                    borderWidth: 2,
+                    fill: 'origin',
+                    tension: 0.4,
+                    pointRadius: 0,
+                    spanGaps: false   // breaks the line where null (future)
+                });
+
+                // Planned flow — dashed line, same colour (null = no truck planned = gap)
+                dsets.push({
+                    label: `Bay ${b} — Planned`,
+                    data: prof.flowPlan,
+                    borderColor: c.solid,
+                    backgroundColor: 'transparent',
+                    borderDash: [4, 3],
+                    borderWidth: 1.5,
+                    fill: false,
+                    tension: 0.4,
+                    pointRadius: 0,
+                    spanGaps: false
+                });
+            });
+
+            chartFlows = new Chart(ctx, {
+                type: 'line',
+                data: { labels, datasets: dsets },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    scales: {
+                        x: commonXScale,
+                        y: {
+                            title: { display: true, text: 'H₂ Flow (g/s)', color: '#64748b', font: { size: 11 } },
+                            min: 0,
+                            max: 150,
+                            grid: { color: '#f1f5f9' },
+                            ticks: { color: '#94a3b8', font: { size: 10 } }
+                        }
+                    },
+                    plugins: {
+                        ...commonPlugins,
+                        legend: {
+                            position: 'top', align: 'end',
+                            labels: { boxWidth: 10, font: { size: 10 }, usePointStyle: true }
+                        },
+                        datalabels: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: (c) => {
+                                    const v = c.parsed.y;
+                                    if (v == null || v === 0) return null;
+                                    return `  ${c.dataset.label}: ${v.toFixed(1)} g/s`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+
+        // --- RE-RENDER HELPERS ---
+        function toggleOfftaker(off, btn) {
+            if (off === 'virya') ganttFilter.virya = !ganttFilter.virya;
+            if (off === 'messer') ganttFilter.messer = !ganttFilter.messer;
+            if (ganttFilter[off]) btn.classList.add('active'); else btn.classList.remove('active');
+            initGanttChart();
+        }
+
+        // ─── Signals no longer use fixed 12-step UI mapping. The state machine computes events dynamically. ───
+
+
+        function srcBadgeClass(src, isError) {
+            if (isError) return 'src-alert';
+            if (src === 'ACS') return 'src-acs';
+            if (src === 'STEERING') return 'src-steering';
+            return 'src-plant';
+        }
+
+        function openModal(clickedId) {
+            const s = DATA.sessions[clickedId];
+            const m = document.getElementById('modLog');
+
+            // ── Identify whether this is a plan-only (future) click ─────────
+            // Parse plan start time from ID e.g. "BAY1-75"
+            // If ID doesn't exist in sessions, or start time is in the future relative to DEMO_NOW_TIME
+            const planStartT = parseFloat(clickedId.split('-')[1]);
+            const isFuture = planStartT >= DEMO_NOW_TIME;
+
+            // ── Header ─────────────────────────────────────────────────────
+            const plate = s?.plate || '—';
+            const off = s?.offtaker || '—';
+            const bay = clickedId.split('-')[0]; // e.g. "BAY2"
+            document.getElementById('mTit').innerText = plate !== '—' ? plate : `Planned session`;
+            document.getElementById('mSub').innerText =
+                `${bay.replace('BAY', 'Bay ')} · Offtaker: ${off.toUpperCase()}${s ? ' · Session ' + clickedId : ''}`;
+
+            // ── Status badge ────────────────────────────────────────────────
+            const badge = document.getElementById('mBadge');
+            badge.className = 'status-badge';
+            if (isFuture) {
+                badge.classList.add('badge-future');
+                badge.innerHTML = '⏰ SCHEDULED';
+            } else if (s?.status === 'SUCCESS') {
+                badge.classList.add('badge-success');
+                badge.innerHTML = '✓ SUCCESS';
+            } else if (s?.status === 'IN_PROGRESS' || (s && s.logs && s.logs.length > 0 && s.logs[s.logs.length - 1].rawT > DEMO_NOW_TIME - 0.5)) {
+                // If it straddles or is explicitly marked ACTIVE
+                badge.classList.add('badge-progress');
+                badge.innerHTML = '● IN PROGRESS';
+            } else if (s?.status === 'FAILURE') {
+                badge.classList.add('badge-failure');
+                badge.innerHTML = '✕ ESD FAILURE';
+            } else if (s?.status === 'NO_SHOW' || (planStartT < DEMO_NOW_TIME && !s)) {
+                // Past missing or explicitly marked NO_SHOW
+                badge.classList.add('badge-noshow');
+                badge.innerHTML = '⚠ NO DATA / NO SHOW';
+            } else if (!s) {
+                badge.classList.add('badge-future');
+                badge.innerHTML = '⏰ SCHEDULED';
+            }
+
+            // ── Progress bar (ACTIVE sessions) ──────────────────────────────
+            const progWrap = document.getElementById('mProgressWrap');
+            const progFill = document.getElementById('mProgressFill');
+            if (s && s.status === 'IN_PROGRESS' && s.logs && s.logs.length > 0) {
+                const maxStep = 12;
+                const lastStep = Math.max(...s.logs.map(l => l.step || 0));
+                progWrap.style.display = 'block';
+                progFill.style.width = `${Math.round((lastStep / maxStep) * 100)}%`;
+            } else {
+                progWrap.style.display = 'none';
+            }
+
+            // ── Body content ────────────────────────────────────────────────
+            const content = document.getElementById('mContent');
+
+            if (isFuture) {
+                content.innerHTML = `
+                    <div class="sig-empty">
+                        <div class="icon">📡</div>
+                        <div class="label">No signals yet</div>
+                        <div class="hint">This truck is not on site yet. Signals will appear here once the session begins.</div>
+                    </div>`;
+                m.style.display = 'flex';
+                return;
+            }
+
+            const logs = s?.logs || [];
+            if (logs.length === 0) {
+                content.innerHTML = `
+                    <div class="sig-empty">
+                        <div class="icon" style="opacity:0.5">⏱</div>
+                        <div class="label">Awaiting first signal…</div>
+                        <div class="hint">Session is starting but no signals from ACS / Dispenser received yet.</div>
+                    </div>`;
+                m.style.display = 'flex';
+                return;
+            }
+
+            let rows = '';
+
+            // State Machine Evaluator
+            const events = [];
+            let lastEmittedState = null;
+            let stepCount = 1;
+
+            const sigMap = {
+                operating_mode: -1,
+                connected: false,
+                disconnected: false,
+                trailer_is_in_position: false,
+                ready_to_fill: false,
+                dispensing_auth: false,
+                filling: false,
+                fill_profile_complete: false,
+                light_drop_on_echo: false,
+                light_pick_on_echo: false,
+                system_in_ESD: false
+            };
+
+            const stateFriendlyNames = {
+                'IDLE': 'System Idle',
+                'WAIT_DROP': 'Waiting for Drop',
+                'VEH_APPROACH': 'Vehicle Approaching',
+                'CONNECTED': 'Hose Connected',
+                'READY': 'Ready to Fill',
+                'AUTHORIZED': 'Filling Authorized',
+                'FILLING': 'Filling in Progress',
+                'PAUSED': 'Filling Paused / ESD',
+                'FILL_DONE': 'Filling Complete',
+                'WAIT_DISCON': 'Waiting for Disconnection',
+                'WAIT_PICK': 'Waiting for Pickup',
+                'DISCONNECT': 'Hose Disconnected',
+                'VEH_LEAVING': 'Vehicle Leaving'
+            };
+
+            function evaluateState() {
+                if (sigMap.operating_mode === 0) return 'IDLE';
+                if (sigMap.operating_mode === 1 && sigMap.light_drop_on_echo === true) return 'WAIT_DROP';
+                if (sigMap.operating_mode === 2 && sigMap.trailer_is_in_position === true) return 'VEH_APPROACH';
+                if (sigMap.operating_mode === 3 && sigMap.trailer_is_in_position === true && sigMap.connected === true) return 'CONNECTED';
+                if (sigMap.operating_mode === 4 && sigMap.ready_to_fill === true) return 'READY';
+                if (sigMap.operating_mode === 5 && sigMap.dispensing_auth === true) return 'AUTHORIZED';
+                if (sigMap.operating_mode === 6 && sigMap.filling === true) return 'FILLING';
+                if (sigMap.operating_mode === 7) return 'PAUSED';
+                if (sigMap.operating_mode === 8 && sigMap.filling === false && sigMap.fill_profile_complete === true) return 'FILL_DONE';
+                if (sigMap.operating_mode === 9) return 'WAIT_DISCON';
+                if (sigMap.operating_mode === 10 && sigMap.light_pick_on_echo === true) return 'WAIT_PICK';
+                if (sigMap.operating_mode === 11 && sigMap.disconnected === true && sigMap.trailer_is_in_position === false) return 'DISCONNECT';
+                if (sigMap.operating_mode === 12 && sigMap.trailer_is_in_position === false) return 'VEH_LEAVING';
+                return null;
+            }
+
+            logs.forEach(l => {
+                if (l.src === 'ACS' || l.src === 'STEERING') {
+                    // Treat ACS / Steering as discrete Events
+                    let evtName = '';
+                    let desc = '';
+                    if (l.sig === 'alert_no_show') { evtName = 'NO SHOW ALERT'; desc = 'No truck detected at gate'; }
+                    else if (l.sig === 'acs_driver_on_site') { evtName = 'DRIVER ARRIVED'; desc = 'Driver badged at gate'; }
+                    else if (l.sig === 'acs_gate_is_open') { evtName = 'GATE OPENED'; desc = 'Access gate opened for truck'; }
+                    else if (l.sig === 'acs_traffic_light') { evtName = 'ACCESS GRANTED'; desc = 'Traffic light GREEN for access lane'; }
+                    else if (l.sig.includes('dispensing_auth')) {
+                        evtName = 'BAY AUTHORIZED';
+                        desc = 'Bay slot authorization granted';
+                        sigMap.dispensing_auth = l.val === true;
+                    } else if (l.sig.includes('flow_setpo')) {
+                        evtName = 'SETPOINT SENT';
+                        desc = `H₂ flow setpoint updated to ${l.val}`;
+                    }
+
+                    if (evtName) {
+                        events.push({
+                            step: stepCount++,
+                            t: l.t,
+                            src: l.src,
+                            sig: evtName,
+                            desc: desc,
+                            isError: l.sig === 'alert_no_show'
+                        });
+                    }
+                } else if (l.src === 'PLANT') {
+                    // Update internal signal state
+                    const sigName = l.sig.replace(/dispenser_\d+_/, '');
+                    if (sigName in sigMap) {
+                        sigMap[sigName] = l.val;
+                    }
+
+                    const inferredState = evaluateState();
+                    if (inferredState && inferredState !== lastEmittedState) {
+                        lastEmittedState = inferredState;
+                        const friendlyDesc = stateFriendlyNames[inferredState] || inferredState;
+                        events.push({
+                            step: stepCount++,
+                            t: l.t,
+                            src: 'PLANT',
+                            sig: inferredState,
+                            desc: friendlyDesc,
+                            isError: inferredState === 'PAUSED' || sigMap.system_in_ESD
+                        });
+                    }
+                }
+            });
+
+            if (s && s.status === 'IN_PROGRESS' && events.length > 0) {
+                const maxEvents = 10;
+                progWrap.style.display = 'block';
+                progFill.style.width = `${Math.min(100, Math.round((events.length / maxEvents) * 100))}%`;
+            }
+
+            // Emitted Event rows
+            events.forEach(e => {
+                const numCls = e.isError ? 'error' : 'done';
+                const rowCls = e.isError ? 'row-error' : '';
+                const badgeCls = srcBadgeClass(e.src, e.isError);
+                const evtCls = e.isError ? 'event-error' : '';
+                rows += `
+                <tr class="${rowCls}">
+                    <td><span class="step-num ${numCls}">${e.step}</span></td>
+                    <td class="text-nowrap" style="color:#64748b;font-family:monospace;">${e.t}</td>
+                    <td><span class="src-badge ${badgeCls}">${e.src}</span></td>
+                    <td><span class="event-pill ${evtCls}">${e.sig}</span></td>
+                    <td class="text-wrap" style="color:${e.isError ? '#b91c1c' : '#475569'};font-weight:${e.isError ? '600' : '500'}">${e.desc}</td>
+                </tr>`;
+            });
+
+            content.innerHTML = `
+                <table class="sig-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 40px;">#</th>
+                            <th style="width: 120px;">Time</th>
+                            <th style="width: 100px;">Source</th>
+                            <th style="width: 160px;">Event</th>
+                            <th>Description</th>
+                        </tr>
+                    </thead>
+                    <tbody>${rows}</tbody>
+                </table>`;
+
+            m.style.display = 'flex';
+        }
+        function closeModal() { document.getElementById('modLog').style.display = 'none'; }
+
+        // --- Init ---
+        window.onload = function () {
+            initPowerChart();
+            initGanttChart();
+            initFlowChart();
+            window.addEventListener('resize', () => { });
+        };
+    </script>
+</body>
+
+</html>

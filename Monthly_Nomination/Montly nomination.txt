@@ -1,0 +1,262 @@
+\documentclass[11pt, a4paper]{article}
+
+% --- PREAMBLE FOR PDFLATEX COMPATIBILITY ---
+\usepackage[a4paper, top=2.5cm, bottom=2.5cm, left=2cm, right=2cm]{geometry}
+
+% Standard encoding and font packages for pdflatex
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[english]{babel}
+
+% Use Times New Roman (Classic Word style)
+\usepackage{mathptmx}
+
+% Formatting packages
+\usepackage{enumitem}
+\setlist[itemize]{label=-}
+
+% --- PACKAGES FOR THIS SPECIFIC DOCUMENT ---
+\usepackage{amsmath}    % For math formulas
+\usepackage{amssymb}    % For extra symbols
+\usepackage{booktabs}   % For professional looking tables
+\usepackage{tabularx}   % For tables that auto-fit page width
+\usepackage{longtable}  % For tables that span multiple pages
+\usepackage{hyperref}   % For links and metadata
+
+% Setup hyperref
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue,
+    filecolor=magenta,      
+    urlcolor=cyan,
+    pdftitle={E09 - FA - Monthly Nominations},
+    pdfpagemode=FullScreen,
+}
+
+\title{\textbf{E09 – FA – Monthly Nominations}}
+\author{Functional Analysis}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+\section{Goal}
+
+The \textbf{Monthly Nominations} module complements the Yearly Nominations system. It allows the Steering Manager (SM) to manage the short-term (daily) hydrogen production requests for a specific month. Crucially, it validates that the detailed monthly plan aligns with the volume forecasted in the Yearly Nomination.
+
+\subsection*{Technical Objectives}
+\begin{itemize}
+    \item Ingest standardized CSV files containing daily planning data for a specific month.
+    \item Enforce \textbf{Hard Validation Rules} (Daily Plant Capacity constraints).
+    \item Evaluate \textbf{Soft Validation Rules} (Consistency checks against the validated \textit{Yearly Nomination} for that month, and submission deadlines).
+    \item Maintain a state machine for the nomination lifecycle (Registered $\rightarrow$ Validated/Rejected) with \textbf{Versioning capabilities}.
+    \item Serve as the reference for penalty calculations if actual offtake deviates significantly.
+\end{itemize}
+
+\section{User Stories}
+
+\begin{center}
+\renewcommand{\arraystretch}{1.5}
+\begin{tabularx}{\textwidth}{|l|l|X|X|}
+\hline
+\textbf{ID} & \textbf{Actor} & \textbf{Story} & \textbf{Acceptance Criteria} \\
+\hline
+\textbf{US01} & Steering Manager & I want to download a standardized CSV template for a specific month and offtaker. & The file includes headers and rows for every day of the selected month. \\
+\hline
+\textbf{US02} & Steering Manager & I want to upload a filled CSV file so that the daily values are stored. & System parses the file, converts "Trucks" to "Kg", checks Hard Rules (Daily Capacity), and handles version incrementing. \\
+\hline
+\textbf{US03} & Steering Manager & I want to view a dashboard of monthly nominations. & List view showing Month, Offtaker, Status, and alerts if the total deviates from the Yearly Plan. \\
+\hline
+\textbf{US04} & Steering Manager & I want to view the detailed daily breakdown. & UI displays the daily grid. System highlights deviation from the Yearly Forecast (Soft Rule). \\
+\hline
+\textbf{US05} & Steering Manager & I want to Confirm or Reject a monthly nomination. & Status updates in DB. Confirmed nominations become the active production schedule. \\
+\hline
+\textbf{US06} & Steering Manager & I want to view the history of nominations for a specific month to see previous versions. & UI displays a list of past versions (imported or validated) with their status and upload date. \\
+\hline
+\end{tabularx}
+\end{center}
+
+\section{Data Entities \& Constants}
+
+\subsection*{Constants}
+\begin{itemize}
+    \item \texttt{TRUCK\_WEIGHT\_KG} = 927
+    \item \texttt{MONTHLY\_TOLERANCE\_PERCENTAGE} = 0.10 (10\%)
+    \item \texttt{H2\_CONVERSION\_KWH\_PER\_KG} = 33.3
+    \item \texttt{PLANT\_MAX\_CAPACITY\_TRUCKS} = (Calculated dynamically per day, approx. 7)
+    \item \texttt{NOMINATION\_DEADLINE\_CONFIG} = "3rd Monday of M-1" (Configurable)
+\end{itemize}
+
+\subsection*{Enums}
+\begin{itemize}
+    \item \texttt{NominationStatus}: \{ Registered, Validated, Rejected \}
+    \item \texttt{TimeSpan}: \{ Monthly, Daily \}
+\end{itemize}
+
+\section{Lifecycle \& Logic}
+
+\subsection{Generate Monthly Template}
+\textbf{Goal:} Provide the blank structure for the Offtaker to fill offline for a specific month.
+
+\begin{description}[style=multiline, leftmargin=3cm]
+    \item[Trigger:] SM clicks "Download Template" on UI.
+    \item[Method:] \texttt{GenerateMonthlyTemplate}
+    \item[Inputs:] \texttt{OfftakerID}, \texttt{Month}, \texttt{Year}
+    \item[Logic:] 
+    \begin{enumerate}
+        \item Create a CSV file.
+        \item Header Row: \texttt{Date}, \texttt{DayOfWeek}, \texttt{Value (Trucks)}.
+        \item Generate rows for every day in the selected Month (28, 29, 30, or 31 rows).
+    \end{enumerate}
+    \item[Output:] Downloadable .csv file.
+\end{description}
+
+\subsection{Ingest Monthly Nomination File (Upload)}
+\textbf{Goal:} Parse the CSV, check "Hard Rules" (Daily Capacity), and save to the database.
+
+\begin{description}[style=multiline, leftmargin=3cm]
+    \item[Trigger:] SM uploads a CSV file.
+    \item[Method:] \texttt{ImportMonthlyNomination}
+    \item[Inputs:] \texttt{File} (CSV), \texttt{OfftakerID}, \texttt{Month}, \texttt{Year}
+    \item[Logic:] 
+    \begin{enumerate}
+        \item \textbf{Parse CSV:} Read rows.
+        \item \textbf{Conversion:} For every daily value $V$ (in trucks), calculate stored value $Q$:
+        \[ Q = V \times TRUCK\_WEIGHT\_KG \]
+        \item \textbf{Hard Validation (BR03 - Daily Capacity Constraint):}
+        \begin{itemize}
+            \item \textbf{Calculate Max Capacity:} Call method \texttt{GetPlantCapacityFromTill(StartOfDay, EndOfDay)} for each day:
+            \begin{itemize}
+                \item \textit{Step A:} Retrieve Plant Power Profile for that specific day (00:00 to 23:59).
+                \item \textit{Step B:} Calculate Total Energy (kWh) by integrating power over time ($\int Power \cdot dt$).
+                \item \textit{Step C:} Convert Energy to Hydrogen Mass (kg): 
+                \[ Mass = \frac{Energy_{kWh}}{H2\_CONVERSION\_KWH\_PER\_KG} \]
+                \item \textit{Step D:} Convert to Max Trucks: 
+                \[ MaxTrucks = \frac{Mass_{kg}}{TRUCK\_WEIGHT\_KG} \]
+            \end{itemize}
+            \item \textit{Check:} For every Daily value, if $Value_{trucks} > (MaxTrucks_{daily} / 2)$:
+            \begin{itemize}
+                \item \textbf{STOP:} Throw Error "Value on [Date] exceeds daily plant capacity for single offtaker."
+            \end{itemize}
+        \end{itemize}
+        \item \textbf{Persistence \& Versioning:}
+        \begin{itemize}
+            \item Retrieve max existing version number for this \texttt{Year}, \texttt{Month} and \texttt{Offtaker}.
+            \item \textbf{Always create a NEW record} with \texttt{Version} = (MaxExistingVersion + 1). If no previous version, start at 1.
+            \item Set Status = \texttt{Registered}.
+            \item Record \texttt{SubmissionDate}.
+            \item \textbf{Constraint:} Existing records are \textbf{never overwritten}. Every upload results in a new version in the history.
+        \end{itemize}
+    \end{enumerate}
+    \item[Output:] Success message or Error List.
+\end{description}
+
+\subsection{Get Nomination Details (Calculation \& Link to Yearly)}
+\textbf{Goal:} Retrieve data and validate consistency against the \textbf{Yearly Nomination} (Soft Rules).
+
+\begin{description}[style=multiline, leftmargin=3cm]
+    \item[Trigger:] SM views the details of a Monthly Nomination.
+    \item[Method:] \texttt{GetMonthlyNominationDetails}
+    \item[Inputs:] \texttt{NominationID} (or specific \texttt{Version})
+    \item[Logic:] 
+    \begin{enumerate}
+        \item \textbf{Fetch Data:} Retrieve all Daily records for this Month/Version.
+        \item \textbf{Calculate Aggregates:}
+        \[ Sum_{daily} = \sum(Day_{1}..Day_{N}) \]
+        \item \textbf{Retrieve Yearly Reference (Comparison Target):}
+        \begin{itemize}
+            \item Look up the \textbf{Yearly Nomination} record for this specific \texttt{Year} and \texttt{OfftakerID}.
+            \item Within that Yearly Nomination, locate the value specifically assigned to the current \texttt{Month}.
+            \item Define this value as $TargetValue_{YearlySource}$.
+        \end{itemize}
+        \item \textbf{Execute Soft Business Rules (BR01, BR02 \& BR04):}
+        \begin{itemize}
+            \item \textbf{Rule BR01 (Sum Consistency):} Verified implicitly by the aggregation.
+            \item \textbf{Rule BR02 (Yearly Alignment Threshold):}
+            \begin{itemize}
+                \item Calculate Lower Bound: 
+                \[ LB = TargetValue_{YearlySource} \times (1 - MONTHLY\_TOLERANCE\_PERCENTAGE) \]
+                \item Calculate Upper Bound: 
+                \[ UB = TargetValue_{YearlySource} \times (1 + MONTHLY\_TOLERANCE\_PERCENTAGE) \]
+                \item IF $Sum_{daily} < LB$ OR $Sum_{daily} > UB$: 
+                \item \textbf{Flag Warning:} "Monthly sum deviates by more than 10\% from the Yearly Nomination value ($TargetValue_{YearlySource}$)."
+            \end{itemize}
+            \item \textbf{Rule BR04 (Submission Deadline):}
+            \begin{itemize}
+                \item Retrieve \texttt{SubmissionDate} of the nomination.
+                \item Calculate \texttt{DeadlineDate} using \texttt{NOMINATION\_DEADLINE\_CONFIG} (Default: 3rd Monday of Month M-1).
+                \item IF $SubmissionDate > DeadlineDate$:
+                \item \textbf{Flag Warning:} "Nomination submitted late (Deadline: [DeadlineDate])."
+            \end{itemize}
+        \end{itemize}
+    \end{enumerate}
+    \item[Output:] JSON object containing Daily Values, Total Sum, Yearly Reference Value, Version Number, and ValidationWarnings.
+\end{description}
+
+\subsection{Update Nomination Status}
+\textbf{Goal:} Lock the nomination (Validate) or return for corrections (Reject).
+
+\begin{description}[style=multiline, leftmargin=3cm]
+    \item[Trigger:] SM clicks "Validate" or "Reject".
+    \item[Method:] \texttt{UpdateNominationStatus}
+    \item[Inputs:] \texttt{NominationID}, \texttt{NewStatus}
+    \item[Logic:] 
+    \begin{enumerate}
+        \item \textbf{State Transition Check:} Standard lifecycle (Registered $\rightarrow$ Validated/Rejected).
+        \item \textbf{Action based on Status:}
+        \begin{itemize}
+            \item \textbf{If Validated:} Update status field in DB to \texttt{Validated}.
+            \item \textbf{If Rejected:} 
+            \begin{itemize}
+                \item \textbf{Delete} the current nomination record (the information is removed).
+                \item The system reverts to the previous version (if any). If no previous version exists, the state reverts to empty (no nomination).
+            \end{itemize}
+        \end{itemize}
+        \item \textbf{Audit:} Log the action.
+    \end{enumerate}
+    \item[Output:] Updated Nomination Object or Reversion Message.
+\end{description}
+
+\subsection{View Monthly Nomination History}
+\textbf{Goal:} View previous versions of the monthly plan for a specific Offtaker/Month/Year.
+
+\begin{description}[style=multiline, leftmargin=3cm]
+    \item[Trigger:] SM clicks "View History" on the nomination dashboard.
+    \item[Method:] \texttt{GetMonthlyNominationHistory}
+    \item[Inputs:] \texttt{OfftakerID}, \texttt{Month}, \texttt{Year}
+    \item[Logic:] 
+    \begin{enumerate}
+        \item Query database for all nominations matching \texttt{OfftakerID}, \texttt{Month}, and \texttt{Year}.
+        \item Sort results by \texttt{Version} (Descending).
+        \item Return list containing:
+        \begin{itemize}
+            \item Version Number
+            \item Submission Date
+            \item Status (Validated/Rejected/Registered)
+            \item Total Monthly Amount (Trucks)
+        \end{itemize}
+    \end{enumerate}
+    \item[Output:] List of historical versions.
+\end{description}
+
+\section{Summary of Business Rules}
+
+\begin{center}
+\renewcommand{\arraystretch}{1.5}
+\begin{tabularx}{\textwidth}{|l|l|X|X|X|}
+\hline
+\textbf{ID} & \textbf{Type} & \textbf{Description} & \textbf{Formula / Logic} & \textbf{Action on Fail} \\
+\hline
+\textbf{BR01} & Soft & Daily Sum Consistency & $\sum(DailyValues) == TotalMonthly$ & Implicit. Warning if calculation fails. \\
+\hline
+\textbf{BR02} & Soft & Yearly Alignment & $\sum(Daily) \in [YearlyVal_{Month} \pm 10\%]$ & Display Warning. Allow Validation with audit log. \\
+\hline
+\textbf{BR03} & \textbf{Hard} & Daily Plant Capacity & $Value_{day} \le \frac{MaxPlantCapacity_{day}}{NumOfftakers}$ & \textbf{Reject Upload.} Throw Exception. \\
+\hline
+\textbf{BR04} & Soft & Submission Deadline & $Submission \le \text{3rd Monday}_{M-1}$ & Display Warning. Allow Validation with audit log. \\
+\hline
+\end{tabularx}
+\end{center}
+
+\end{document}

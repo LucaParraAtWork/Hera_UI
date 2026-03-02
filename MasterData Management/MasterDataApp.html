@@ -1,0 +1,1133 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FA – Master Data Management</title>
+    <style>
+        :root {
+            /* Colors matched to the screenshot's UI */
+            --primary-color: #174f46;
+            /* Dark teal */
+            --secondary-color: #5c847a;
+            /* Muted medium teal */
+            --success-color: #174f46;
+            --warning-color: #b58500;
+            --danger-color: #9c2b2b;
+            /* Alert triangle red */
+            --light-gray: #f4f4f4;
+            --border-color: #174f46;
+            --bg-color: #ffffff;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background-color: var(--bg-color);
+            margin: 0;
+            padding: 20px;
+            color: #333;
+        }
+
+        /* --- Unified App Layout --- */
+        .app-wrapper {
+            max-width: 1300px;
+            margin: 0 auto;
+            border: 3px solid var(--primary-color);
+            padding: 8px;
+            /* Padding for the nav bar */
+            background-color: #fff;
+        }
+
+        /* Nav Bar inside the main border */
+        .nav-bar {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 12px;
+            padding: 0 4px;
+        }
+
+        .nav-tab {
+            background-color: var(--primary-color);
+            color: #fff;
+            border: none;
+            padding: 12px 30px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            border-radius: 0;
+            transition: background-color 0.2s;
+        }
+
+        .nav-tab.active {
+            background-color: var(--secondary-color);
+        }
+
+        .nav-tab:hover:not(.active) {
+            opacity: 0.9;
+        }
+
+        /* Container mimicking the old layout's inner bounds */
+        .container {
+            background-color: #fff;
+            padding: 20px;
+            border: 2px solid var(--primary-color);
+            position: relative;
+        }
+
+        .container::before {
+            content: "";
+            position: absolute;
+            top: 4px;
+            left: 4px;
+            right: 4px;
+            bottom: 4px;
+            border: 1px solid var(--primary-color);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .tab-content {
+            display: none;
+            position: relative;
+            z-index: 1;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        h1 {
+            margin-top: 5px;
+            color: var(--primary-color);
+            border-bottom: 2px solid var(--primary-color);
+            padding-bottom: 15px;
+            margin-bottom: 25px;
+            font-weight: normal;
+        }
+
+        /* --- Toolbar Section --- */
+        .toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 20px;
+            padding: 15px;
+            background-color: #fff;
+            border-radius: 0;
+            border: 2px solid var(--primary-color);
+        }
+
+        .filters {
+            display: flex;
+            gap: 10px;
+            flex-grow: 1;
+            flex-wrap: wrap;
+        }
+
+        .form-control {
+            padding: 8px 12px;
+            border: 1px solid var(--primary-color);
+            border-radius: 0;
+            font-size: 14px;
+            color: var(--primary-color);
+        }
+
+        input.form-control {
+            min-width: 200px;
+        }
+
+        select.form-control {
+            min-width: 150px;
+        }
+
+        .btn {
+            padding: 9px 18px;
+            border: none;
+            border-radius: 0;
+            cursor: pointer;
+            font-weight: normal;
+            font-size: 15px;
+            transition: opacity 0.2s;
+        }
+
+        .btn-primary {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            opacity: 0.9;
+        }
+
+        .btn-secondary {
+            background-color: var(--secondary-color);
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            opacity: 0.9;
+        }
+
+        .btn-danger {
+            background-color: var(--danger-color);
+            color: white;
+        }
+
+        .btn-sm {
+            padding: 6px 12px;
+            font-size: 13px;
+        }
+
+        /* --- Data Table Section --- */
+        .table-responsive {
+            overflow-x: auto;
+            border: 2px solid var(--primary-color);
+            padding: 10px;
+            background-color: #fff;
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .data-table th,
+        .data-table td {
+            text-align: left;
+            padding: 12px 15px;
+            border: 1px solid #ccc;
+            vertical-align: middle;
+        }
+
+        .data-table th {
+            background-color: #fff;
+            color: var(--primary-color);
+            font-weight: normal;
+            border-top: 1px solid var(--primary-color);
+            border-bottom: 2px solid var(--primary-color);
+        }
+
+        /* Matrix Table Adjustments */
+        .matrix-table th,
+        .matrix-table td {
+            text-align: center;
+        }
+
+        .matrix-table td:first-child {
+            text-align: left;
+            font-weight: bold;
+            width: 40%;
+            color: var(--primary-color);
+        }
+
+        /* Badges & Statuses */
+        .badge,
+        .status-badge,
+        .type-badge {
+            padding: 4px 8px;
+            border-radius: 0;
+            font-size: 12px;
+            font-weight: normal;
+            text-transform: uppercase;
+            border: 1px solid;
+            display: inline-block;
+        }
+
+        .badge-success,
+        .status-qualified {
+            background-color: #fff;
+            color: var(--primary-color);
+            border-color: var(--primary-color);
+        }
+
+        .badge-danger,
+        .status-unqualified {
+            background-color: #fff;
+            color: var(--danger-color);
+            border-color: var(--danger-color);
+        }
+
+        .badge-neutral,
+        .type-badge {
+            background-color: #fff;
+            color: var(--secondary-color);
+            border-color: var(--secondary-color);
+        }
+
+        .status-prequalified {
+            background-color: #fff;
+            color: var(--warning-color);
+            border-color: var(--warning-color);
+        }
+
+        .sub-text {
+            display: block;
+            font-size: 12px;
+            color: var(--secondary-color);
+            margin-top: 4px;
+        }
+
+        .warning-text {
+            color: var(--warning-color);
+            font-weight: normal;
+        }
+
+        .text-danger {
+            color: var(--danger-color);
+            font-weight: normal;
+        }
+
+        .text-warning {
+            color: var(--warning-color);
+            font-weight: normal;
+        }
+
+        /* --- Toggles / Switches --- */
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 44px;
+            height: 24px;
+        }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #ccc;
+            transition: .4s;
+            border-radius: 0;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 16px;
+            width: 16px;
+            left: 4px;
+            bottom: 4px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 0;
+        }
+
+        input:checked+.slider {
+            background-color: var(--primary-color);
+        }
+
+        input:checked+.slider:before {
+            transform: translateX(20px);
+        }
+
+        /* --- Modal Styles --- */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.6);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 25px 30px;
+            border-radius: 0;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+            border: 3px solid var(--primary-color);
+            box-shadow: 0 0 0 3px #fff inset, 0 0 0 4px var(--primary-color) inset;
+        }
+
+        .modal-md {
+            max-width: 500px;
+        }
+
+        .modal-lg {
+            max-width: 600px;
+        }
+
+        .modal-xl {
+            max-width: 850px;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            border-bottom: 1px solid var(--primary-color);
+            padding-bottom: 10px;
+            color: var(--primary-color);
+        }
+
+        .modal-header h2 {
+            margin: 0;
+            font-size: 20px;
+            font-weight: normal;
+        }
+
+        .close-btn {
+            cursor: pointer;
+            font-size: 28px;
+            line-height: 1;
+            color: var(--primary-color);
+        }
+
+        .form-section-title {
+            font-size: 16px;
+            color: var(--primary-color);
+            margin: 25px 0 15px 0;
+            border-bottom: 1px solid var(--primary-color);
+            padding-bottom: 5px;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group.full-width {
+            grid-column: 1 / -1;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 6px;
+            color: var(--primary-color);
+            font-size: 14px;
+        }
+
+        .form-group .form-control {
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        .form-text {
+            font-size: 11px;
+            color: var(--primary-color);
+            margin-top: 4px;
+            opacity: 0.8;
+        }
+
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .checkbox-group label {
+            margin: 0;
+            font-weight: normal;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="app-wrapper">
+        <div class="nav-bar">
+            <button class="nav-tab active" onclick="switchTab('tab-companies', this)">Transport Companies</button>
+            <button class="nav-tab" onclick="switchTab('tab-mapping', this)">Offtaker Mapping</button>
+            <button class="nav-tab" onclick="switchTab('tab-trucks', this)">Trucks</button>
+            <button class="nav-tab" onclick="switchTab('tab-trailers', this)">Trailers</button>
+            <button class="nav-tab" onclick="switchTab('tab-drivers', this)">Drivers</button>
+        </div>
+
+        <div class="container">
+
+            <!-- 1. TRANSPORT COMPANIES TAB -->
+            <div id="tab-companies" class="tab-content active">
+
+                <div class="toolbar">
+                    <div class="filters">
+                        <input type="text" class="form-control" placeholder="Search Name or VAT...">
+                        <select class="form-control">
+                            <option value="">All Statuses</option>
+                            <option value="Active">Active</option>
+                            <option value="Inactive">Inactive</option>
+                        </select>
+                        <select class="form-control">
+                            <option value="">All Qualifications</option>
+                            <option value="H2">H2 Qualified</option>
+                            <option value="ADR">ADR</option>
+                            <option value="ISO9001">ISO 9001</option>
+                        </select>
+                    </div>
+                    <button class="btn btn-primary" onclick="openCompanyModal()">+ Add New Company</button>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Company Name</th>
+                                <th>VAT Number</th>
+                                <th>Address</th>
+                                <th>Qualifications</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>Jost Group</strong></td>
+                                <td>BE0406814210</td>
+                                <td>Z.I. des Hauts-Sarts, Herstal</td>
+                                <td>
+                                    <span class="badge badge-success">H2</span>
+                                    <span class="badge badge-neutral">ADR</span>
+                                </td>
+                                <td><span class="badge badge-success">Active</span></td>
+                                <td>
+                                    <button class="btn btn-secondary btn-sm" onclick="openCompanyModal()">Edit</button>
+                                    <button class="btn btn-danger btn-sm">Deactivate</button>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><strong>FastHaul Inc.</strong></td>
+                                <td>BE0123456789</td>
+                                <td>123 Logistics Blvd, Antwerp</td>
+                                <td>
+                                    <span class="badge badge-success">H2</span>
+                                </td>
+                                <td><span class="badge badge-success">Active</span></td>
+                                <td>
+                                    <button class="btn btn-secondary btn-sm" onclick="openCompanyModal()">Edit</button>
+                                    <button class="btn btn-danger btn-sm">Deactivate</button>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- 2. OFFTAKER MAPPING TAB -->
+            <div id="tab-mapping" class="tab-content">
+
+                <div class="toolbar">
+                    <div style="display: flex; gap: 10px;">
+                        <input type="text" class="form-control" placeholder="Filter Transport Companies...">
+                        <input type="text" class="form-control" placeholder="Filter Offtakers...">
+                    </div>
+                    <div style="font-size: 13px; color: var(--secondary-color);">
+                        <em>Toggle switches to instantly map/unmap relationships.</em>
+                    </div>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="data-table matrix-table">
+                        <thead>
+                            <tr>
+                                <th>Transport Company ↓ / Offtaker →</th>
+                                <th>Virya</th>
+                                <th>Messer</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Jost Group</td>
+                                <td>
+                                    <label class="switch"><input type="checkbox" checked
+                                            onchange="handleMappingChange(this, 'Jost Group', 'Virya')"><span
+                                            class="slider"></span></label>
+                                </td>
+                                <td>
+                                    <label class="switch"><input type="checkbox" checked
+                                            onchange="handleMappingChange(this, 'Jost Group', 'Messer')"><span
+                                            class="slider"></span></label>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>FastHaul Inc.</td>
+                                <td>
+                                    <label class="switch"><input type="checkbox" checked
+                                            onchange="handleMappingChange(this, 'FastHaul', 'Virya')"><span
+                                            class="slider"></span></label>
+                                </td>
+                                <td>
+                                    <label class="switch"><input type="checkbox"
+                                            onchange="handleMappingChange(this, 'FastHaul', 'Messer')"><span
+                                            class="slider"></span></label>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>Global Trans Logistics</td>
+                                <td>
+                                    <label class="switch"><input type="checkbox"
+                                            onchange="handleMappingChange(this, 'Global Trans', 'Virya')"><span
+                                            class="slider"></span></label>
+                                </td>
+                                <td>
+                                    <label class="switch"><input type="checkbox" checked
+                                            onchange="handleMappingChange(this, 'Global Trans', 'Messer')"><span
+                                            class="slider"></span></label>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- 3. TRUCKS TAB -->
+            <div id="tab-trucks" class="tab-content">
+
+                <div class="toolbar">
+                    <div class="filters">
+                        <input type="text" class="form-control" placeholder="Search by License Plate...">
+                        <select class="form-control">
+                            <option value="">All Statuses</option>
+                            <option value="Qualified">Qualified</option>
+                            <option value="PreQualified">PreQualified</option>
+                            <option value="Unqualified">Unqualified</option>
+                        </select>
+                        <select class="form-control">
+                            <option value="">All Companies</option>
+                            <option value="1">Jost Group</option>
+                            <option value="2">FastHaul Inc.</option>
+                            <option value="3">Global Trans Logistics</option>
+                            <option value="4">EuroFreight Ltd.</option>
+                        </select>
+                    </div>
+                    <button class="btn btn-primary" onclick="openTruckModal()">+ Add New Truck</button>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>License Plate</th>
+                                <th>Transport Company</th>
+                                <th>Qualification Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>1-XYZ-999</strong></td>
+                                <td>Global Trans Logistics (BR01)</td>
+                                <td><span class="status-badge status-qualified">Qualified</span></td>
+                                <td>
+                                    <button class="btn btn-secondary btn-sm" onclick="openTruckModal()">Edit</button>
+                                    <button class="btn btn-danger btn-sm">Delete</button>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><strong>2-ABC-123</strong></td>
+                                <td>FastHaul Inc. (BR02)</td>
+                                <td><span class="status-badge status-prequalified">Pre-Qualified</span></td>
+                                <td>
+                                    <button class="btn btn-secondary btn-sm" onclick="openTruckModal()">Edit</button>
+                                    <button class="btn btn-danger btn-sm">Delete</button>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><strong>TEMP-999</strong></td>
+                                <td>FastHaul Inc. (BR02)</td>
+                                <td><span class="status-badge status-unqualified">Unqualified</span></td>
+                                <td>
+                                    <button class="btn btn-secondary btn-sm" onclick="openTruckModal()">Edit</button>
+                                    <button class="btn btn-danger btn-sm">Delete</button>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- 4. TRAILERS TAB -->
+            <div id="tab-trailers" class="tab-content">
+
+                <div class="toolbar">
+                    <div class="filters">
+                        <input type="text" class="form-control" placeholder="Search License Plate...">
+                        <select class="form-control">
+                            <option value="">All Statuses</option>
+                            <option value="Qualified">Qualified</option>
+                            <option value="PreQualified">PreQualified</option>
+                            <option value="Unqualified">Unqualified</option>
+                        </select>
+                        <select class="form-control">
+                            <option value="">All Offtakers</option>
+                            <option value="1">Virya</option>
+                            <option value="2">Messer</option>
+                        </select>
+                        <select class="form-control">
+                            <option value="">All Types</option>
+                            <option value="Type1">Type 1</option>
+                            <option value="Type2">Type 2</option>
+                        </select>
+                    </div>
+                    <button class="btn btn-primary" onclick="openTrailerModal()">+ Add New Trailer</button>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>License Plate</th>
+                                <th>Company & Offtaker</th>
+                                <th>Type & Capacity</th>
+                                <th>Maintenance Details</th>
+                                <th>Qualification Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>TRL-9988-A</strong></td>
+                                <td>
+                                    Jost Group
+                                    <span class="sub-text">Virya</span>
+                                </td>
+                                <td>
+                                    <span class="type-badge">Type 2</span>
+                                    <span class="sub-text">Max Load: 927 kg</span>
+                                </td>
+                                <td>
+                                    Next Due: 2026-11-20
+                                    <span class="sub-text">Last: 2025-11-20</span>
+                                </td>
+                                <td><span class="status-badge status-qualified">Qualified</span></td>
+                                <td>
+                                    <button class="btn btn-secondary btn-sm" onclick="openTrailerModal()">Edit</button>
+                                    <button class="btn btn-danger btn-sm">Delete</button>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><strong>TRL-5544-B</strong></td>
+                                <td>
+                                    FastHaul Inc.
+                                    <span class="sub-text">Messer</span>
+                                </td>
+                                <td>
+                                    <span class="type-badge">Type 1</span>
+                                    <span class="sub-text">Max Load: 500 kg</span>
+                                </td>
+                                <td>
+                                    <span class="warning-text">Next Due: 2026-03-01</span>
+                                    <span class="sub-text">Last: 2025-03-01</span>
+                                </td>
+                                <td><span class="status-badge status-prequalified">Pre-Qualified</span></td>
+                                <td>
+                                    <button class="btn btn-secondary btn-sm" onclick="openTrailerModal()">Edit</button>
+                                    <button class="btn btn-danger btn-sm">Delete</button>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- 5. DRIVERS TAB -->
+            <div id="tab-drivers" class="tab-content">
+
+                <div class="toolbar">
+                    <div class="filters">
+                        <input type="text" class="form-control" placeholder="Search Name, License, or RFID...">
+                        <select class="form-control">
+                            <option value="">All Qualification States</option>
+                            <option value="Qualified">Qualified</option>
+                            <option value="PreQualified">PreQualified</option>
+                            <option value="Unqualified">Unqualified</option>
+                        </select>
+                        <select class="form-control">
+                            <option value="">All Transport Companies</option>
+                            <option value="1">Jost Group</option>
+                            <option value="2">FastHaul Inc.</option>
+                            <option value="3">Global Trans Logistics</option>
+                            <option value="4">EuroFreight Ltd.</option>
+                        </select>
+                    </div>
+                    <button class="btn btn-primary" onclick="openDriverModal()">+ Add New Driver</button>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Driver Name & Nat. ID</th>
+                                <th>Transport Company</th>
+                                <th>License Details</th>
+                                <th>RFID Code</th>
+                                <th>Qualification Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>
+                                    <strong>John Doe</strong>
+                                    <span class="sub-text">ID: 850312-123-45</span>
+                                </td>
+                                <td>Global Trans Logistics</td>
+                                <td>
+                                    LIC-9938210
+                                    <span class="sub-text">Exp: 2028-10-15</span>
+                                </td>
+                                <td><code>RFID-A1B2C3</code></td>
+                                <td><span class="status-badge status-qualified">Qualified</span></td>
+                                <td>
+                                    <button class="btn btn-secondary btn-sm" onclick="openDriverModal()">Edit</button>
+                                    <button class="btn btn-danger btn-sm">Delete</button>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>
+                                    <strong>Jane Smith</strong>
+                                    <span class="sub-text">ID: 900522-987-65</span>
+                                </td>
+                                <td>FastHaul Inc.</td>
+                                <td>
+                                    LIC-4455667
+                                    <span class="sub-text text-warning">Exp: 2026-03-05 (Expiring Soon)</span>
+                                </td>
+                                <td><code>RFID-X9Y8Z7</code></td>
+                                <td><span class="status-badge status-prequalified">Pre-Qualified</span></td>
+                                <td>
+                                    <button class="btn btn-secondary btn-sm" onclick="openDriverModal()">Edit</button>
+                                    <button class="btn btn-danger btn-sm">Delete</button>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>
+                                    <strong>Lars Svensson</strong>
+                                    <span class="sub-text">ID: 781109-444-11</span>
+                                </td>
+                                <td>EuroFreight Ltd.</td>
+                                <td>
+                                    LIC-1122334
+                                    <span class="sub-text text-danger">Exp: 2023-12-01 (Expired)</span>
+                                </td>
+                                <td><em style="color:#999;">Not Assigned</em></td>
+                                <td><span class="status-badge status-unqualified">Unqualified</span></td>
+                                <td>
+                                    <button class="btn btn-secondary btn-sm" onclick="openDriverModal()">Edit</button>
+                                    <button class="btn btn-danger btn-sm">Delete</button>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div> <!-- End of container -->
+    </div> <!-- End of app-wrapper -->
+
+    <!-- ==============================================
+         MODALS 
+         ============================================== -->
+
+    <!-- Company Modal -->
+    <div class="modal-overlay" id="companyModal">
+        <div class="modal-content modal-md">
+            <div class="modal-header">
+                <h2>Transport Company Details</h2>
+                <span class="close-btn" onclick="closeCompanyModal()">&times;</span>
+            </div>
+            <div class="modal-body">
+                <form>
+                    <div class="form-group">
+                        <label for="compName">Company Name *</label>
+                        <input type="text" id="compName" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="vatNum">VAT Number (BR02) *</label>
+                        <input type="text" id="vatNum" class="form-control" required>
+                        <div class="form-text">Must be globally unique across all active companies.</div>
+                    </div>
+                    <div class="form-group">
+                        <label for="address">Address</label>
+                        <input type="text" id="address" class="form-control" placeholder="Street, City, Postal Code">
+                    </div>
+                    <div class="form-group">
+                        <label for="status">Operating Status</label>
+                        <select id="status" class="form-control">
+                            <option value="Active">Active</option>
+                            <option value="Inactive">Inactive</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Qualifications</label>
+                        <div class="checkbox-group" style="flex-wrap: wrap;">
+                            <label style="display: flex; align-items: center; gap: 5px;">
+                                <input type="checkbox" id="qualH2"
+                                    style="width: 16px; height: 16px; accent-color: var(--primary-color);" checked> H2
+                                Qualified
+                            </label>
+                            <label style="display: flex; align-items: center; gap: 5px;">
+                                <input type="checkbox" id="qualADR"
+                                    style="width: 16px; height: 16px; accent-color: var(--primary-color);"> ADR
+                            </label>
+                            <label style="display: flex; align-items: center; gap: 5px;">
+                                <input type="checkbox" id="qualISO"
+                                    style="width: 16px; height: 16px; accent-color: var(--primary-color);"> ISO 9001
+                            </label>
+                        </div>
+                    </div>
+                    <div
+                        style="text-align: right; margin-top: 25px; border-top: 1px solid var(--primary-color); padding-top: 15px;">
+                        <button type="button" class="btn btn-secondary" onclick="closeCompanyModal()">Cancel</button>
+                        <button type="button" class="btn btn-primary">Save Company</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Truck Modal -->
+    <div class="modal-overlay" id="truckModal">
+        <div class="modal-content modal-md">
+            <div class="modal-header">
+                <h2>Truck Details</h2>
+                <span class="close-btn" onclick="closeTruckModal()">&times;</span>
+            </div>
+            <div class="modal-body">
+                <form>
+                    <div class="form-group">
+                        <label for="licensePlate">License Plate *</label>
+                        <input type="text" id="licensePlate" class="form-control" placeholder="e.g., 1-ABC-123"
+                            required>
+                        <div class="form-text">Must be unique based on currently active trucks.</div>
+                    </div>
+                    <div class="form-group">
+                        <label for="truckComp">Transport Company (BR01) *</label>
+                        <select id="truckComp" class="form-control" required>
+                            <option value="">Select Company...</option>
+                            <option value="1">Jost Group</option>
+                            <option value="2">FastHaul Inc.</option>
+                            <option value="3">Global Trans Logistics</option>
+                            <option value="4">EuroFreight Ltd.</option>
+                        </select>
+                        <div class="form-text">Truck must be linked to an existing transport company.</div>
+                    </div>
+                    <div class="form-group">
+                        <label for="truckQualState">Qualification State</label>
+                        <select id="truckQualState" class="form-control">
+                            <option value="Unqualified">Unqualified</option>
+                            <option value="PreQualified">PreQualified</option>
+                            <option value="Qualified" selected>Qualified</option>
+                        </select>
+                    </div>
+                    <div style="text-align: right; margin-top: 20px;">
+                        <button type="button" class="btn btn-secondary" onclick="closeTruckModal()">Cancel</button>
+                        <button type="button" class="btn btn-primary">Save Truck Record</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Trailer Modal -->
+    <div class="modal-overlay" id="trailerModal">
+        <div class="modal-content modal-xl">
+            <div class="modal-header">
+                <h2>Trailer Technical Specifications</h2>
+                <span class="close-btn" onclick="closeTrailerModal()">&times;</span>
+            </div>
+            <div class="modal-body">
+                <form>
+                    <div class="form-section-title">Identification & Association</div>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="trailPlate">License Plate *</label>
+                            <input type="text" id="trailPlate" class="form-control" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="trailComp">Transport Company *</label>
+                            <select id="trailComp" class="form-control" required>
+                                <option value="">Select Company...</option>
+                                <option value="1">Jost Group</option>
+                                <option value="2">FastHaul Inc.</option>
+                                <option value="3">Global Trans Logistics</option>
+                                <option value="4">EuroFreight Ltd.</option>
+                            </select>
+                        </div>
+                        <div class="form-group full-width">
+                            <label for="trailOfftaker">Offtake Company (BR01) *</label>
+                            <select id="trailOfftaker" class="form-control" required>
+                                <option value="">Select Offtaker...</option>
+                                <option value="1">Virya</option>
+                                <option value="2">Messer</option>
+                            </select>
+                            <div class="form-text">Trailer mapped to single offtaker.</div>
+                        </div>
+                    </div>
+
+                    <div class="form-section-title">Maintenance & Operational Status</div>
+                    <div class="form-grid form-grid-3">
+                        <div class="form-group">
+                            <label for="lastMaintenance">Last Maintenance Date</label>
+                            <input type="date" id="lastMaintenance" class="form-control">
+                        </div>
+                        <div class="form-group">
+                            <label for="nextMaintenance">Next Maintenance Due</label>
+                            <input type="date" id="nextMaintenance" class="form-control">
+                        </div>
+                        <div class="form-group">
+                            <label for="trailQualState">Qualification State</label>
+                            <select id="trailQualState" class="form-control">
+                                <option value="Unqualified">Unqualified</option>
+                                <option value="PreQualified">PreQualified</option>
+                                <option value="Qualified">Qualified</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div
+                        style="text-align: right; margin-top: 25px; border-top: 1px solid var(--primary-color); padding-top: 15px;">
+                        <button type="button" class="btn btn-secondary" onclick="closeTrailerModal()">Cancel</button>
+                        <button type="button" class="btn btn-primary">Save Trailer Record</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Driver Modal -->
+    <div class="modal-overlay" id="driverModal">
+        <div class="modal-content modal-lg">
+            <div class="modal-header">
+                <h2>Driver Profile & Credentials</h2>
+                <span class="close-btn" onclick="closeDriverModal()">&times;</span>
+            </div>
+            <div class="modal-body">
+                <form>
+                    <div class="form-grid">
+                        <div class="form-group full-width">
+                            <label for="driverName">Full Name *</label>
+                            <input type="text" id="driverName" class="form-control" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="nationalId">National Reg. Number *</label>
+                            <input type="text" id="nationalId" class="form-control" required>
+                            <div class="form-text">Must be globally unique.</div>
+                        </div>
+                        <div class="form-group">
+                            <label for="driverComp">Transport Company (BR01) *</label>
+                            <select id="driverComp" class="form-control" required>
+                                <option value="">Select Company...</option>
+                                <option value="1">Jost Group</option>
+                                <option value="2">FastHaul Inc.</option>
+                                <option value="3">Global Trans Logistics</option>
+                                <option value="4">EuroFreight Ltd.</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="licenseNo">License Number *</label>
+                            <input type="text" id="licenseNo" class="form-control" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="licenseExp">License Expiration Date *</label>
+                            <input type="date" id="licenseExp" class="form-control" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="rfidCode">RFID Code</label>
+                            <input type="text" id="rfidCode" class="form-control" placeholder="Scan or enter UID...">
+                            <div class="form-text">Used for physical gate access.</div>
+                        </div>
+                        <div class="form-group">
+                            <label for="driverQualState">Qualification State</label>
+                            <select id="driverQualState" class="form-control">
+                                <option value="Unqualified">Unqualified (Default)</option>
+                                <option value="PreQualified">PreQualified</option>
+                                <option value="Qualified">Qualified</option>
+                            </select>
+                            <div class="form-text">Update upon training completion (US02).</div>
+                        </div>
+                    </div>
+
+                    <div style="text-align: right; margin-top: 25px; border-top: 1px solid #dee2e6; padding-top: 15px;">
+                        <button type="button" class="btn btn-secondary" onclick="closeDriverModal()">Cancel</button>
+                        <button type="button" class="btn btn-primary">Save Driver Record</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Core Scripts -->
+    <script>
+        // Tab Switching Logic
+        function switchTab(tabId, clickedButton) {
+            // Hide all tabs
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            // Show target tab
+            document.getElementById(tabId).classList.add('active');
+
+            // Reset nav buttons
+            document.querySelectorAll('.nav-tab').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            // Activate selected nav button
+            clickedButton.classList.add('active');
+        }
+
+        // Modal Logic
+        const companyModal = document.getElementById('companyModal');
+        const truckModal = document.getElementById('truckModal');
+        const trailerModal = document.getElementById('trailerModal');
+        const driverModal = document.getElementById('driverModal');
+
+        function openCompanyModal() { companyModal.style.display = 'flex'; }
+        function closeCompanyModal() { companyModal.style.display = 'none'; }
+
+        function openTruckModal() { truckModal.style.display = 'flex'; }
+        function closeTruckModal() { truckModal.style.display = 'none'; }
+
+        function openTrailerModal() { trailerModal.style.display = 'flex'; }
+        function closeTrailerModal() { trailerModal.style.display = 'none'; }
+
+        function openDriverModal() { driverModal.style.display = 'flex'; }
+        function closeDriverModal() { driverModal.style.display = 'none'; }
+
+        // Close when clicking outside content
+        window.onclick = function (event) {
+            if (event.target == companyModal) closeCompanyModal();
+            if (event.target == truckModal) closeTruckModal();
+            if (event.target == trailerModal) closeTrailerModal();
+            if (event.target == driverModal) closeDriverModal();
+        }
+
+        // Mapping Toggle Logic
+        function handleMappingChange(checkbox, transport, offtaker) {
+            if (!checkbox.checked) {
+                const hasActiveTransfers = Math.random() < 0.3;
+                if (hasActiveTransfers) {
+                    alert(`BR01 Error: Cannot remove mapping.\n\n${transport} is currently involved in scheduled or actual transfers for ${offtaker}.`);
+                    checkbox.checked = true;
+                } else {
+                    console.log(`Mapping deactivated between ${transport} and ${offtaker}.`);
+                }
+            } else {
+                console.log(`Mapping activated between ${transport} and ${offtaker}.`);
+            }
+        }
+    </script>
+</body>
+
+</html>

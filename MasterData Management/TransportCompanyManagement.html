@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FA – Transport Company Management</title>
+    <style>
+        :root {
+            /* Colors matched to the screenshot's UI */
+            --primary-color: #174f46;
+            /* Dark teal */
+            --primary-hover: #113a33;
+            --secondary-color: #5c847a;
+            /* Muted medium teal */
+            --success-color: #174f46;
+            --danger-color: #9c2b2b;
+            /* Alert triangle red */
+            --light-gray: #f4f4f4;
+            --border-color: #174f46;
+            --bg-color: #ffffff;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background-color: var(--bg-color);
+            margin: 0;
+            padding: 20px;
+            color: #333;
+        }
+
+        /* --- Main Layout & Double Border Replay --- */
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background-color: #fff;
+            padding: 20px;
+            border-radius: 0;
+            box-shadow: none;
+
+            /* Replicating the double border look */
+            border: 3px solid var(--primary-color);
+            position: relative;
+        }
+
+        .container::before {
+            content: "";
+            position: absolute;
+            top: 4px;
+            left: 4px;
+            right: 4px;
+            bottom: 4px;
+            border: 1px solid var(--primary-color);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* Ensure content sits above the absolute inner border */
+        h1,
+        .toolbar,
+        .table-responsive {
+            position: relative;
+            z-index: 1;
+        }
+
+        h1 {
+            margin-top: 5px;
+            color: var(--primary-color);
+            border-bottom: 2px solid var(--primary-color);
+            padding-bottom: 15px;
+            margin-bottom: 25px;
+            font-weight: normal;
+        }
+
+        /* --- Toolbar Section --- */
+        .toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 20px;
+            padding: 15px;
+            background-color: #fff;
+            border-radius: 0;
+            border: 2px solid var(--primary-color);
+        }
+
+        .filters {
+            display: flex;
+            gap: 10px;
+            flex-grow: 1;
+            flex-wrap: wrap;
+        }
+
+        .form-control {
+            padding: 8px 12px;
+            border: 1px solid var(--primary-color);
+            border-radius: 0;
+            font-size: 14px;
+            color: var(--primary-color);
+        }
+
+        input.form-control {
+            min-width: 220px;
+        }
+
+        select.form-control {
+            min-width: 150px;
+        }
+
+        .btn {
+            padding: 9px 18px;
+            border: none;
+            border-radius: 0;
+            cursor: pointer;
+            font-weight: normal;
+            font-size: 15px;
+            transition: opacity 0.2s;
+        }
+
+        .btn-primary {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            opacity: 0.9;
+        }
+
+        .btn-secondary {
+            background-color: var(--secondary-color);
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            opacity: 0.9;
+        }
+
+        .btn-danger {
+            background-color: var(--danger-color);
+            color: white;
+        }
+
+        .btn-sm {
+            padding: 6px 12px;
+            font-size: 13px;
+        }
+
+        /* --- Data Table Section --- */
+        .table-responsive {
+            overflow-x: auto;
+            border: 2px solid var(--primary-color);
+            padding: 10px;
+            background-color: #fff;
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .data-table th,
+        .data-table td {
+            text-align: left;
+            padding: 12px 15px;
+            border: 1px solid #ccc;
+            vertical-align: middle;
+        }
+
+        .data-table th {
+            background-color: #fff;
+            color: var(--primary-color);
+            font-weight: normal;
+            border-top: 1px solid var(--primary-color);
+            border-bottom: 2px solid var(--primary-color);
+        }
+
+        /* Badges */
+        .badge {
+            padding: 4px 8px;
+            border-radius: 0;
+            font-size: 12px;
+            font-weight: normal;
+            text-transform: uppercase;
+            border: 1px solid;
+            display: inline-block;
+        }
+
+        .badge-success {
+            background-color: #fff;
+            color: var(--primary-color);
+            border-color: var(--primary-color);
+        }
+
+        .badge-danger {
+            background-color: #fff;
+            color: var(--danger-color);
+            border-color: var(--danger-color);
+        }
+
+        .badge-neutral {
+            background-color: #fff;
+            color: var(--secondary-color);
+            border-color: var(--secondary-color);
+        }
+
+        /* --- Modal Styles --- */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.6);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 25px 30px;
+            border-radius: 0;
+            width: 100%;
+            max-width: 500px;
+            border: 3px solid var(--primary-color);
+            box-shadow: 0 0 0 3px #fff inset, 0 0 0 4px var(--primary-color) inset;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            border-bottom: 1px solid var(--primary-color);
+            padding-bottom: 10px;
+            color: var(--primary-color);
+        }
+
+        .modal-header h2 {
+            margin: 0;
+            font-size: 20px;
+            font-weight: normal;
+        }
+
+        .close-btn {
+            cursor: pointer;
+            font-size: 28px;
+            line-height: 1;
+            color: var(--primary-color);
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 6px;
+            color: var(--primary-color);
+            font-size: 14px;
+        }
+
+        .form-group .form-control {
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        .form-text {
+            font-size: 11px;
+            color: var(--primary-color);
+            margin-top: 4px;
+            opacity: 0.8;
+        }
+
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .checkbox-group label {
+            margin: 0;
+            font-weight: normal;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+        <h1>Transport Company Registry</h1>
+
+        <div class="toolbar">
+            <div class="filters">
+                <input type="text" class="form-control" placeholder="Search Name or VAT...">
+                <select class="form-control">
+                    <option value="">All Statuses</option>
+                    <option value="Active">Active</option>
+                    <option value="Inactive">Inactive</option>
+                </select>
+                <select class="form-control">
+                    <option value="">All Qualifications</option>
+                    <option value="H2">H2 Qualified</option>
+                    <option value="ADR">ADR</option>
+                    <option value="ISO9001">ISO 9001</option>
+                </select>
+            </div>
+            <button class="btn btn-primary" onclick="openModal()">+ Add New Company</button>
+        </div>
+
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Company Name</th>
+                        <th>VAT Number</th>
+                        <th>Address</th>
+                        <th>Qualifications</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>Jost Group</strong></td>
+                        <td>BE0406814210</td>
+                        <td>Z.I. des Hauts-Sarts, Herstal</td>
+                        <td>
+                            <span class="badge badge-success">H2</span>
+                            <span class="badge badge-neutral">ADR</span>
+                        </td>
+                        <td><span class="badge badge-success">Active</span></td>
+                        <td>
+                            <button class="btn btn-secondary btn-sm" onclick="openModal()">Edit</button>
+                            <button class="btn btn-danger btn-sm">Deactivate</button>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td><strong>FastHaul Inc.</strong></td>
+                        <td>BE0123456789</td>
+                        <td>123 Logistics Blvd, Antwerp</td>
+                        <td>
+                            <span class="badge badge-success">H2</span>
+                        </td>
+                        <td><span class="badge badge-success">Active</span></td>
+                        <td>
+                            <button class="btn btn-secondary btn-sm" onclick="openModal()">Edit</button>
+                            <button class="btn btn-danger btn-sm">Deactivate</button>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="companyModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Transport Company Details</h2>
+                <span class="close-btn" onclick="closeModal()">&times;</span>
+            </div>
+            <div class="modal-body">
+                <form>
+                    <div class="form-group">
+                        <label for="compName">Company Name *</label>
+                        <input type="text" id="compName" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="vatNum">VAT Number (BR02) *</label>
+                        <input type="text" id="vatNum" class="form-control" required>
+                        <div class="form-text">Must be globally unique across all active companies.</div>
+                    </div>
+                    <div class="form-group">
+                        <label for="address">Address</label>
+                        <input type="text" id="address" class="form-control" placeholder="Street, City, Postal Code">
+                    </div>
+                    <div class="form-group">
+                        <label for="status">Operating Status</label>
+                        <select id="status" class="form-control">
+                            <option value="Active">Active</option>
+                            <option value="Inactive">Inactive</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Qualifications</label>
+                        <div class="checkbox-group" style="flex-wrap: wrap;">
+                            <label style="display: flex; align-items: center; gap: 5px;">
+                                <input type="checkbox" id="qualH2"
+                                    style="width: 16px; height: 16px; accent-color: var(--primary-color);" checked> H2
+                                Qualified
+                            </label>
+                            <label style="display: flex; align-items: center; gap: 5px;">
+                                <input type="checkbox" id="qualADR"
+                                    style="width: 16px; height: 16px; accent-color: var(--primary-color);"> ADR
+                            </label>
+                            <label style="display: flex; align-items: center; gap: 5px;">
+                                <input type="checkbox" id="qualISO"
+                                    style="width: 16px; height: 16px; accent-color: var(--primary-color);"> ISO 9001
+                            </label>
+                        </div>
+                    </div>
+                    <div
+                        style="text-align: right; margin-top: 25px; border-top: 1px solid var(--primary-color); padding-top: 15px;">
+                        <button type="button" class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+                        <button type="button" class="btn btn-primary">Save Company</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const modal = document.getElementById('companyModal');
+        function openModal() { modal.style.display = 'flex'; }
+        function closeModal() { modal.style.display = 'none'; }
+        window.onclick = function (event) { if (event.target == modal) { closeModal(); } }
+    </script>
+
+</body>
+
+</html>
